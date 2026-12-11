@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>티타늄 던전 — 금속재료특론 기말 대비 게임</title>
 <style>
 :root{
@@ -129,6 +129,38 @@ kbd{background:#3b2f5e;border-radius:3px;padding:1px 6px;font-size:12px}
   animation:toast 2.6s forwards;font-size:15px;box-shadow:4px 4px 0 #0b0814;white-space:nowrap}
 @keyframes toast{0%{transform:translate(-50%,-80px)}12%,85%{transform:translate(-50%,0)}100%{transform:translate(-50%,-80px);opacity:0}}
 @media (max-width:520px){.q{font-size:16.5px}.stagebox{height:84px}.stagebox .px{width:64px!important;height:64px!important}.arena{padding:8px 2px}.name{font-size:12px}.vstxt{font-size:16px}.top{flex-wrap:wrap;gap:4px}.logo{font-size:28px}.bubble.boss{font-size:11px}}
+
+/* v7: 안전영역 · 글씨 · 타격감 · 장비 · 설정 */
+.wrap{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(60px,env(safe-area-inset-bottom))}
+.small{font-size:13.5px}.floor .d{font-size:13.5px}.bubble{font-size:13.5px}.name{font-size:14px}.tag{font-size:13px}.top{font-size:14px}
+#card{will-change:transform}
+.hitstop *, .hitstop *:before{animation-play-state:paused!important}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:45;animation:flash .16s ease-out forwards}
+@keyframes flash{from{opacity:.55}to{opacity:0}}
+.bar{position:relative}.bar>i{position:relative;z-index:1}
+.bar>b{position:absolute;left:0;top:0;bottom:0;background:#fff3b0;transition:width .45s ease-in .35s;z-index:0}
+.zoom{animation:zoom .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes zoom{0%{transform:scale(1.04)}100%{transform:scale(1)}}
+.enraged .arena{box-shadow:inset 0 0 0 3px #ff004d,inset 0 0 28px rgba(255,0,77,.45)}
+.enraged .mhp>i{background:repeating-linear-gradient(90deg,#ff5a6e 0 6px,#ff004d 6px 8px)}
+.charge{animation:charge .5s steps(2) infinite}
+@keyframes charge{50%{filter:drop-shadow(0 0 10px #ff004d) brightness(1.5)}}
+.bubble.warn{background:#ff004d;color:#fff;border-color:#1a1c2c}
+.bubble.warn:after{border-top-color:#ff004d}
+.timer.low>i{animation:blink .4s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.statline{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.stat{font-size:13px;background:#0b0814;border:1px solid var(--line);border-radius:4px;padding:2px 7px;color:var(--ti);white-space:nowrap}
+.tabs{display:flex;gap:6px;margin:0 0 10px}.tabs .btn{flex:1;text-align:center}.tabs .btn.on{box-shadow:0 0 0 2px var(--gold),0 4px 0 2px #0b0814;color:var(--gold)}
+.gear{display:flex;gap:12px;align-items:center;padding:10px;background:var(--panel2);border:2px solid var(--line);border-radius:4px}
+.gear.eq{border-color:var(--gold)}
+.gear .gi{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0b0814;border-radius:6px}
+.slot{font-size:12px;color:var(--gold);font-weight:800}
+.set{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}.set>div:first-child{flex:1 1 170px}
+.set:last-child{border-bottom:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg .btn{padding:8px 11px;font-size:14px}.seg .btn.on{box-shadow:0 0 0 2px var(--gold),0 4px 0 2px #0b0814;color:var(--gold);font-weight:800}
+@media (max-width:520px){.q{font-size:17px}.small{font-size:13px}}
+
 i[class^="ic-"]{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;background-size:100% 100%;background-repeat:no-repeat;font-style:normal;margin:0 .08em}
 .figbox{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#0b0f18;overflow:hidden}
 .figbox summary{cursor:pointer;padding:10px 12px;font-weight:700;color:var(--gold);list-style:none}.figbox summary::-webkit-details-marker{display:none}
@@ -143,7 +175,7 @@ i[class^="ic-"]{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.1
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const APP_VER=6; /* 게임 내용 버전: 바꿀 때마다 1씩 올리면 앱이 자동으로 받아 감 */
+const APP_VER=7; /* 게임 내용 버전: 바꿀 때마다 1씩 올리면 앱이 자동으로 받아 감 */
 window.onAndroidBack=function(){ var z=document.querySelector('.figzoom'); if(z){z.remove();return true} if(document.querySelector('.logo')) return false; clearInterval(window.ET); if(document.getElementById('ta')&&!document.getElementById('eres').innerHTML){essayList();return true} home(); return true; };
 window.onUpdateReady=function(v){ const d=document.createElement('div'); d.className='toast'; d.style.animation='none'; d.style.whiteSpace='normal';
   d.innerHTML='<i class=ic-up></i> 새 버전(v'+v+') 준비됨 <button class="btn mini" style="font-size:14px;margin-left:8px" onclick="AndroidApp.applyUpdate()">지금 적용</button> <button class="btn mini" style="font-size:14px" onclick="this.parentNode.remove()">나중에</button>'; document.body.appendChild(d); };
@@ -566,7 +598,8 @@ function svgUri(rows,swap){
     if(ch!=="."&&ch!==" "&&PAL[ch])r+=`<rect x='${x}' y='${y}' width='${n}' height='1' fill='${(swap&&swap[ch])||PAL[ch]}'/>`;x+=n}});
   return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' shape-rendering='crispEdges'>${r}</svg>`);
 }
-const VICON={"star": "<path d=\"M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "stare": "<path d=\"M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z\" fill=\"none\" stroke=\"#566c86\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"9.5\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"6\" fill=\"none\" stroke=\"#e0a840\" stroke-width=\"1.5\"/><path d=\"M12 8.5v7\" stroke=\"#b8862b\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "book": "<path d=\"M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-1.5H4z\" fill=\"#ef7d57\"/><path d=\"M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-1.5h7z\" fill=\"#f4a07d\"/><path d=\"M12 6.5V20\" stroke=\"#8a3b00\" stroke-width=\"1.2\"/>", "bookb": "<path d=\"M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-1.5H4z\" fill=\"#41a6f6\"/><path d=\"M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-1.5h7z\" fill=\"#8fd0ff\"/><path d=\"M12 6.5V20\" stroke=\"#1f5fbf\" stroke-width=\"1.2\"/>", "pen": "<path d=\"M15.5 4.5l4 4L9 19l-5 1 1-5z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M13.5 6.5l4 4\" stroke=\"#b8862b\" stroke-width=\"1.3\"/>", "bolt": "<path d=\"M13.5 2L5 13.5h6L9.5 22 19 10h-6z\" fill=\"#73eff7\" stroke=\"#2a9db0\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "xmark": "<path d=\"M6 6l12 12M18 6L6 18\" stroke=\"#ff5a6e\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>", "check": "<path d=\"M4.5 12.5l5 5 10-11\" fill=\"none\" stroke=\"#5fd38a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "omark": "<circle cx=\"12\" cy=\"12\" r=\"7.5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"3.2\"/>", "fire": "<path d=\"M12 2.5c1 4 5.5 5.5 5.5 11a5.5 5.5 0 01-11 0c0-3 1.5-4.5 2.5-6 .5 2 1.5 3 2.5 3 .5-3-.5-5.5.5-8z\" fill=\"#ef7d57\"/><path d=\"M12 12c.5 2 2.5 2.5 2.5 4.5a2.5 2.5 0 01-5 0c0-1.5 1.5-2.5 2.5-4.5z\" fill=\"#ffcd75\"/>", "dice": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"#f4f4f4\" stroke=\"#94b0c2\" stroke-width=\"1.3\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"1.6\" fill=\"#333c57\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"#333c57\"/><circle cx=\"15.5\" cy=\"15.5\" r=\"1.6\" fill=\"#333c57\"/>", "up": "<path d=\"M12 4l7 8h-4.5v8h-5v-8H5z\" fill=\"#5fd38a\" stroke=\"#2f9e5b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "trophy": "<path d=\"M7 3.5h10v5a5 5 0 01-10 0z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.2\"/><path d=\"M7 5H4.5v1.5A3.5 3.5 0 008 10M17 5h2.5v1.5A3.5 3.5 0 0116 10\" fill=\"none\" stroke=\"#b8862b\" stroke-width=\"1.4\"/><path d=\"M10.5 13.5h3v3h-3zM8 17h8v3.5H8z\" fill=\"#e0a840\"/>", "sword": "<path d=\"M19.5 3l-9 9 2.5 2.5 9-9V3z\" fill=\"#dfe6ef\" stroke=\"#94b0c2\" stroke-width=\"1\"/><path d=\"M6.5 13.5l4 4M5 19l3.5-3.5\" stroke=\"#b13e53\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M7.5 12l4.5 4.5\" stroke=\"#ffcd75\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>", "shop": "<path d=\"M4 9.5h16V20H4z\" fill=\"#566c86\"/><path d=\"M3 5h18l-1 4.5H4z\" fill=\"#ef7d57\"/><path d=\"M7.5 5l-.5 4.5M12 5v4.5M16.5 5l.5 4.5\" stroke=\"#f4f4f4\" stroke-width=\"1.3\"/><rect x=\"9.5\" y=\"13\" width=\"5\" height=\"7\" fill=\"#ffcd75\"/>", "shield": "<path d=\"M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z\" fill=\"#94b0c2\" stroke=\"#566c86\" stroke-width=\"1.3\"/><path d=\"M12 5v14c3-1.3 5.5-4 5.5-7.5V7z\" fill=\"#c9d6e3\"/>", "potion": "<path d=\"M9.5 3h5v5l4.5 7.5A3.5 3.5 0 0116 21H8a3.5 3.5 0 01-3-5.5L9.5 8z\" fill=\"#5fd38a\" stroke=\"#2f9e5b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M6.2 14h11.6\" stroke=\"#2f9e5b\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"2\" rx=\"1\" fill=\"#94b0c2\"/>", "medal": "<path d=\"M7 2.5h4l2 6H9zM17 2.5h-4l-2 6h4z\" fill=\"#41a6f6\"/><circle cx=\"12\" cy=\"15\" r=\"6\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.3\"/><path d=\"M12 12l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 14.3l2-.3z\" fill=\"#b8862b\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#f4f4f4\" stroke=\"#94b0c2\" stroke-width=\"1.5\"/><path d=\"M12 7v5.5l3.5 2\" fill=\"none\" stroke=\"#333c57\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "burst": "<path d=\"M12 2l2 6 6-2.5-3.5 5.5L22 13l-6 1 2 6.5-6-4-6 4 2-6.5-6-1 5.5-2L4 5.5 10 8z\" fill=\"#ffcd75\" stroke=\"#ef7d57\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "sparkle": "<path d=\"M12 2.5c.8 5 4.5 8.7 9.5 9.5-5 .8-8.7 4.5-9.5 9.5-.8-5-4.5-8.7-9.5-9.5 5-.8 8.7-4.5 9.5-9.5z\" fill=\"#ffcd75\"/>", "sound": "<path d=\"M4 9.5h4l5-4.5v14l-5-4.5H4z\" fill=\"#94b0c2\"/><path d=\"M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>", "mute": "<path d=\"M4 9.5h4l5-4.5v14l-5-4.5H4z\" fill=\"#94b0c2\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\" stroke=\"#ff5a6e\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "retry": "<path d=\"M19 12a7 7 0 11-2.1-5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M18.5 3v5h-5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "lock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\" fill=\"#566c86\"/><path d=\"M8 10.5V8a4 4 0 018 0v2.5\" fill=\"none\" stroke=\"#94b0c2\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"15.5\" r=\"1.5\" fill=\"#1a1c2c\"/>", "lens": "<circle cx=\"10\" cy=\"10\" r=\"6\" fill=\"#c9eaff\" stroke=\"#94b0c2\" stroke-width=\"2\"/><path d=\"M14.5 14.5L20 20\" stroke=\"#ef7d57\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "hourglass": "<path d=\"M6 3h12M6 21h12\" stroke=\"#b8862b\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M7.5 3.5h9c0 4-4.5 6-4.5 8.5 0-2.5-4.5-4.5-4.5-8.5zM7.5 20.5h9c0-4-4.5-6-4.5-8.5 0 2.5-4.5 4.5-4.5 8.5z\" fill=\"#c9eaff\" stroke=\"#94b0c2\" stroke-width=\"1.2\"/><path d=\"M9.5 19.5h5L12 16z\" fill=\"#ffcd75\"/>", "grave": "<path d=\"M6 21V10a6 6 0 0112 0v11z\" fill=\"#94b0c2\" stroke=\"#566c86\" stroke-width=\"1.3\"/><path d=\"M12 9v7M9.5 11.5h5\" stroke=\"#333c57\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M3.5 21h17\" stroke=\"#38b764\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "gem": "<path d=\"M7 4h10l4 5-9 11L3 9z\" fill=\"#73eff7\" stroke=\"#2a9db0\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M3 9h18M9 4l3 16 3-16\" fill=\"none\" stroke=\"#2a9db0\" stroke-width=\"1\"/>"};
+ICONS.gear=["........"];
+const VICON={"gear":"<circle cx=\"12\" cy=\"12\" r=\"3.2\" fill=\"#1f1a30\"/><path d=\"M12 2.5l1.8 2.6 3-.9.6 3.1 3 1-.9 3 2 2.4-2.6 1.8.4 3.1-3.1.3-1.6 2.7-2.6-1.7-2.6 1.7-1.6-2.7-3.1-.3.4-3.1L2.5 13.4l2-2.4-.9-3 3-1 .6-3.1 3 .9z\" fill=\"#94b0c2\" fill-rule=\"evenodd\"/><circle cx=\"12\" cy=\"12\" r=\"3.4\" fill=\"#1f1a30\"/>","star": "<path d=\"M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "stare": "<path d=\"M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z\" fill=\"none\" stroke=\"#566c86\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"9.5\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"6\" fill=\"none\" stroke=\"#e0a840\" stroke-width=\"1.5\"/><path d=\"M12 8.5v7\" stroke=\"#b8862b\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "book": "<path d=\"M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-1.5H4z\" fill=\"#ef7d57\"/><path d=\"M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-1.5h7z\" fill=\"#f4a07d\"/><path d=\"M12 6.5V20\" stroke=\"#8a3b00\" stroke-width=\"1.2\"/>", "bookb": "<path d=\"M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-1.5H4z\" fill=\"#41a6f6\"/><path d=\"M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-1.5h7z\" fill=\"#8fd0ff\"/><path d=\"M12 6.5V20\" stroke=\"#1f5fbf\" stroke-width=\"1.2\"/>", "pen": "<path d=\"M15.5 4.5l4 4L9 19l-5 1 1-5z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M13.5 6.5l4 4\" stroke=\"#b8862b\" stroke-width=\"1.3\"/>", "bolt": "<path d=\"M13.5 2L5 13.5h6L9.5 22 19 10h-6z\" fill=\"#73eff7\" stroke=\"#2a9db0\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "xmark": "<path d=\"M6 6l12 12M18 6L6 18\" stroke=\"#ff5a6e\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>", "check": "<path d=\"M4.5 12.5l5 5 10-11\" fill=\"none\" stroke=\"#5fd38a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "omark": "<circle cx=\"12\" cy=\"12\" r=\"7.5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"3.2\"/>", "fire": "<path d=\"M12 2.5c1 4 5.5 5.5 5.5 11a5.5 5.5 0 01-11 0c0-3 1.5-4.5 2.5-6 .5 2 1.5 3 2.5 3 .5-3-.5-5.5.5-8z\" fill=\"#ef7d57\"/><path d=\"M12 12c.5 2 2.5 2.5 2.5 4.5a2.5 2.5 0 01-5 0c0-1.5 1.5-2.5 2.5-4.5z\" fill=\"#ffcd75\"/>", "dice": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"#f4f4f4\" stroke=\"#94b0c2\" stroke-width=\"1.3\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"1.6\" fill=\"#333c57\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"#333c57\"/><circle cx=\"15.5\" cy=\"15.5\" r=\"1.6\" fill=\"#333c57\"/>", "up": "<path d=\"M12 4l7 8h-4.5v8h-5v-8H5z\" fill=\"#5fd38a\" stroke=\"#2f9e5b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "trophy": "<path d=\"M7 3.5h10v5a5 5 0 01-10 0z\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.2\"/><path d=\"M7 5H4.5v1.5A3.5 3.5 0 008 10M17 5h2.5v1.5A3.5 3.5 0 0116 10\" fill=\"none\" stroke=\"#b8862b\" stroke-width=\"1.4\"/><path d=\"M10.5 13.5h3v3h-3zM8 17h8v3.5H8z\" fill=\"#e0a840\"/>", "sword": "<path d=\"M19.5 3l-9 9 2.5 2.5 9-9V3z\" fill=\"#dfe6ef\" stroke=\"#94b0c2\" stroke-width=\"1\"/><path d=\"M6.5 13.5l4 4M5 19l3.5-3.5\" stroke=\"#b13e53\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M7.5 12l4.5 4.5\" stroke=\"#ffcd75\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>", "shop": "<path d=\"M4 9.5h16V20H4z\" fill=\"#566c86\"/><path d=\"M3 5h18l-1 4.5H4z\" fill=\"#ef7d57\"/><path d=\"M7.5 5l-.5 4.5M12 5v4.5M16.5 5l.5 4.5\" stroke=\"#f4f4f4\" stroke-width=\"1.3\"/><rect x=\"9.5\" y=\"13\" width=\"5\" height=\"7\" fill=\"#ffcd75\"/>", "shield": "<path d=\"M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z\" fill=\"#94b0c2\" stroke=\"#566c86\" stroke-width=\"1.3\"/><path d=\"M12 5v14c3-1.3 5.5-4 5.5-7.5V7z\" fill=\"#c9d6e3\"/>", "potion": "<path d=\"M9.5 3h5v5l4.5 7.5A3.5 3.5 0 0116 21H8a3.5 3.5 0 01-3-5.5L9.5 8z\" fill=\"#5fd38a\" stroke=\"#2f9e5b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M6.2 14h11.6\" stroke=\"#2f9e5b\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"2\" rx=\"1\" fill=\"#94b0c2\"/>", "medal": "<path d=\"M7 2.5h4l2 6H9zM17 2.5h-4l-2 6h4z\" fill=\"#41a6f6\"/><circle cx=\"12\" cy=\"15\" r=\"6\" fill=\"#ffcd75\" stroke=\"#b8862b\" stroke-width=\"1.3\"/><path d=\"M12 12l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 14.3l2-.3z\" fill=\"#b8862b\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#f4f4f4\" stroke=\"#94b0c2\" stroke-width=\"1.5\"/><path d=\"M12 7v5.5l3.5 2\" fill=\"none\" stroke=\"#333c57\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "burst": "<path d=\"M12 2l2 6 6-2.5-3.5 5.5L22 13l-6 1 2 6.5-6-4-6 4 2-6.5-6-1 5.5-2L4 5.5 10 8z\" fill=\"#ffcd75\" stroke=\"#ef7d57\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/>", "sparkle": "<path d=\"M12 2.5c.8 5 4.5 8.7 9.5 9.5-5 .8-8.7 4.5-9.5 9.5-.8-5-4.5-8.7-9.5-9.5 5-.8 8.7-4.5 9.5-9.5z\" fill=\"#ffcd75\"/>", "sound": "<path d=\"M4 9.5h4l5-4.5v14l-5-4.5H4z\" fill=\"#94b0c2\"/><path d=\"M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>", "mute": "<path d=\"M4 9.5h4l5-4.5v14l-5-4.5H4z\" fill=\"#94b0c2\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\" stroke=\"#ff5a6e\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "retry": "<path d=\"M19 12a7 7 0 11-2.1-5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M18.5 3v5h-5\" fill=\"none\" stroke=\"#41a6f6\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "lock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\" fill=\"#566c86\"/><path d=\"M8 10.5V8a4 4 0 018 0v2.5\" fill=\"none\" stroke=\"#94b0c2\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"15.5\" r=\"1.5\" fill=\"#1a1c2c\"/>", "lens": "<circle cx=\"10\" cy=\"10\" r=\"6\" fill=\"#c9eaff\" stroke=\"#94b0c2\" stroke-width=\"2\"/><path d=\"M14.5 14.5L20 20\" stroke=\"#ef7d57\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "hourglass": "<path d=\"M6 3h12M6 21h12\" stroke=\"#b8862b\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M7.5 3.5h9c0 4-4.5 6-4.5 8.5 0-2.5-4.5-4.5-4.5-8.5zM7.5 20.5h9c0-4-4.5-6-4.5-8.5 0 2.5-4.5 4.5-4.5 8.5z\" fill=\"#c9eaff\" stroke=\"#94b0c2\" stroke-width=\"1.2\"/><path d=\"M9.5 19.5h5L12 16z\" fill=\"#ffcd75\"/>", "grave": "<path d=\"M6 21V10a6 6 0 0112 0v11z\" fill=\"#94b0c2\" stroke=\"#566c86\" stroke-width=\"1.3\"/><path d=\"M12 9v7M9.5 11.5h5\" stroke=\"#333c57\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M3.5 21h17\" stroke=\"#38b764\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "gem": "<path d=\"M7 4h10l4 5-9 11L3 9z\" fill=\"#73eff7\" stroke=\"#2a9db0\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M3 9h18M9 4l3 16 3-16\" fill=\"none\" stroke=\"#2a9db0\" stroke-width=\"1\"/>"};
 (function(){let css="";for(const n in ICONS)css+=`.ic-${n}{background-image:url("${VICON[n]?"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${VICON[n]}</svg>`):svgUri(ICONS[n])}")}`;
   const st=document.createElement("style");st.textContent=css;document.head.appendChild(st)})();
 const BOSS={
@@ -608,7 +641,30 @@ let G=null;
 const level=()=>Math.floor(Math.sqrt(save.xp/40))+1;
 const lvXp=l=>40*(l-1)*(l-1);
 const title=()=>{let t=TITLES[0][1];TITLES.forEach(([l,n])=>{if(level()>=l)t=n});return t};
-const maxHp=()=>100+(level()-1)*8;
+save.opt=Object.assign({shake:1,flash:true,vib:true,timer:"relax"},save.opt||{});
+save.gear=save.gear||{owned:[],eq:{weapon:null,armor:null,charm:null}};
+/* RPG: 기본 스탯 + 장착 장비 모디파이어 (장비를 빼면 정확히 원래 값으로 돌아감) */
+const GEAR=[
+ {id:"w1",slot:"weapon",ico:"<i class=ic-sword></i>",name:"cp-Ti 단검",mods:{atk:.10},price:60,d:"공격 +10%"},
+ {id:"w2",slot:"weapon",ico:"<i class=ic-sword></i>",name:"Ti-6Al-4V 장검",mods:{atk:.22},price:160,d:"공격 +22%"},
+ {id:"w3",slot:"weapon",ico:"<i class=ic-sword></i>",name:"준안정 β 대검",mods:{atk:.35,crit:.05},price:340,d:"공격 +35%, 치명 +5%"},
+ {id:"a1",slot:"armor",ico:"<i class=ic-shield></i>",name:"TiO₂ 부동태 경갑",mods:{def:5,hp:10},price:60,d:"방어 5, 보호막 +10"},
+ {id:"a2",slot:"armor",ico:"<i class=ic-shield></i>",name:"Al₂O₃ 흉갑",mods:{def:10,hp:20},price:170,d:"방어 10, 보호막 +20"},
+ {id:"a3",slot:"armor",ico:"<i class=ic-shield></i>",name:"Cr₂O₃ 판금갑옷",mods:{def:18,hp:30},price:350,d:"방어 18, 보호막 +30"},
+ {id:"c1",slot:"charm",ico:"<i class=ic-gem></i>",name:"마커 부적",mods:{gold:.15},price:70,d:"골드 +15%"},
+ {id:"c2",slot:"charm",ico:"<i class=ic-gem></i>",name:"β-transus 반지",mods:{crit:.08},price:150,d:"치명 +8%"},
+ {id:"c3",slot:"charm",ico:"<i class=ic-gem></i>",name:"P-B 1.5 목걸이",mods:{gold:.20,crit:.05,hp:15},price:320,d:"골드 +20%, 치명 +5%, 보호막 +15"}
+];
+const SLOTN={weapon:"무기",armor:"방어구",charm:"장신구"};
+const BASE={atk:0,def:0,crit:.10,gold:0,hp:0};
+function stat(n){let v=BASE[n];for(const sl in save.gear.eq){const g=GEAR.find(x=>x.id===save.gear.eq[sl]);if(g&&g.mods[n])v+=g.mods[n]}return v}
+const DEF_K=20; /* 받는 피해 = 원래 피해 × K/(K+방어) → 방어 20이면 절반, 절대 0이 되지 않음 */
+const maxHp=()=>100+(level()-1)*8+stat("hp");
+/* 플레이어 피해량: 기본(보스HP/문항수) × 콤보 × 신속 × 치명 × (1+공격%) — 반올림은 마지막에 한 번 */
+function dmgOf(base,combo,fast,crit){let m=1+Math.min(combo-1,4)*.15;if(fast)m*=1.25;if(crit)m*=1.8;return Math.round(base*m*(1+stat("atk")))}
+/* 보스 피해: 층 길이에 맞춰 맨몸 기준 문항의 40%(최소 6번) 틀려야 쓰러짐, 분노 시 ×1.35 */
+function bossHit(enraged,n){const b=100/Math.max(6,(n||16)*.4);return Math.round(b*(enraged?1.35:1)*DEF_K/(DEF_K+stat("def")))}
+function timeLimit(q){const long=q.type==="calc"||q.type==="sort";const t=save.opt.timer;return t==="off"?0:t==="normal"?(long?35:15):(long?50:25)}
 
 /* ================= 연출 ================= */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -625,7 +681,25 @@ function confetti(){const cs=["#ffcd75","#41a6f6","#a7f070","#ef7d57","#a05bd0",
 function anim(el,cls){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 function toast(html){const d=document.createElement("div");d.className="toast";d.innerHTML=html;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function unlock(id){if(save.badges[id])return;save.badges[id]=Date.now();persist();const b=BADGES[id];toast(`${b.ico} <b>업적 달성!</b> ${b.name}`);SFX.lvl()}
-function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function vib(ms){if(!save.opt.vib)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+/* game-feel: trauma 기반 흔들림 (화면 연출만, 게임 로직은 그대로). trauma² 로 약한 건 약하게, 큰 건 크게 */
+const SHAKE={trauma:0,t:0,last:0,raf:0};
+function addTrauma(a){SHAKE.trauma=Math.min(1,SHAKE.trauma+a*save.opt.shake);if(!SHAKE.raf){SHAKE.last=performance.now();SHAKE.raf=requestAnimationFrame(shakeLoop)}}
+function shakeLoop(now){const dt=(now-SHAKE.last)/1000;SHAKE.last=now;SHAKE.trauma=Math.max(0,SHAKE.trauma-1.6*dt);SHAKE.t+=dt*30;
+  const el=document.getElementById("card"),k=SHAKE.trauma*SHAKE.trauma;
+  if(el)el.style.transform=k?`translate(${(10*k*Math.sin(SHAKE.t*1.7)).toFixed(2)}px,${(7*k*Math.sin(SHAKE.t*2.3)).toFixed(2)}px) rotate(${(1.2*k*Math.sin(SHAKE.t*1.1)).toFixed(3)}deg)`:"";
+  if(SHAKE.trauma>0)SHAKE.raf=requestAnimationFrame(shakeLoop);else{SHAKE.raf=0;if(el)el.style.transform=""}}
+/* 히트스톱: 실시간 타이머, 가장 최근 호출만 해제 → 연속 타격에도 멈춤이 풀림 */
+let HS_ID=0;function hitStop(ms){const id=++HS_ID;document.body.classList.add("hitstop");setTimeout(()=>{if(id===HS_ID)document.body.classList.remove("hitstop")},ms)}
+/* 플래시: 초당 3회 이하(WCAG 2.3.1), '번쩍임 줄이기'면 옅은 색조로 대체 */
+let FL_T=[];function flash(col){const now=Date.now();FL_T=FL_T.filter(t=>now-t<1000);if(FL_T.length>=3)return;FL_T.push(now);
+  const d=document.createElement("div");d.className="flash";d.style.background=col;if(!save.opt.flash){d.style.animation="none";d.style.opacity=".12";setTimeout(()=>d.remove(),140)}else setTimeout(()=>d.remove(),200);document.body.appendChild(d)}
+/* 등급별 피드백 묶음: small / medium / large */
+function fx(tier,el,cols){
+  if(tier==="small"){addTrauma(.15);burst(el,cols||["#ffcd75","#f4f4f4"],4)}
+  if(tier==="medium"){addTrauma(.42);hitStop(55);burst(el,cols||["#41a6f6","#73eff7","#f4f4f4"],10)}
+  if(tier==="large"){addTrauma(.9);hitStop(120);burst(el,cols||["#ffcd75","#ef7d57","#f4f4f4"],28);flash("#fff");anim(document.getElementById("card"),"zoom")}
+}
 
 let AC=null;
 function beep(f,d,type="square",vol=.05,slide=0,delay=0){if(save.mute)return;
@@ -649,11 +723,13 @@ const SFX={
 function hud(){const l=level(),cur=save.xp-lvXp(l),need=lvXp(l+1)-lvXp(l);
   return `<div class="hud">
     <div class="row" style="gap:10px">${px("knight",48,null,"bob")}<div><div><b>Lv.${l}</b> <span class="ttl">${title()}</span></div>
-      <div class="xpbar"><i style="width:${Math.min(100,cur/need*100)}%"></i></div><div class="small">EXP ${cur}/${need} · 최대 보호막 ${maxHp()}</div></div></div>
+      <div class="xpbar"><i style="width:${Math.min(100,cur/need*100)}%"></i></div><div class="small">EXP ${cur}/${need} · 최대 보호막 ${maxHp()}</div>
+      <div class="statline"><span class="stat">공격 +${Math.round(stat("atk")*100)}%</span><span class="stat">방어 ${stat("def")}</span><span class="stat">치명 ${Math.round(stat("crit")*100)}%</span>${stat("gold")?`<span class="stat">골드 +${Math.round(stat("gold")*100)}%</span>`:""}</div></div></div>
     <div class="row"><span class="gold"><i class=ic-coin></i> ${save.gold}</span>
-      <button class="btn mini" onclick="save.mute=!save.mute;persist();home()">${save.mute?"<i class=ic-mute></i>":"<i class=ic-sound></i>"}</button></div></div>`}
+      <button class="btn mini" onclick="save.mute=!save.mute;persist();home()" aria-label="소리">${save.mute?"<i class=ic-mute></i>":"<i class=ic-sound></i>"}</button>
+      <button class="btn mini" onclick="settings()" aria-label="설정"><i class=ic-gear></i></button></div></div>`}
 function home(){
-  G=null;clearInterval(ET);
+  if(G){clearTimeout(G.tmo);clearTimeout(G.tw)}G=null;clearInterval(ET);
   const total=STAGES.reduce((s,x)=>s+(save.stars[x.id]||0),0);
   if(total===STAGES.length*3)unlock("allstar");
   app.innerHTML=`
@@ -664,7 +740,7 @@ function home(){
     <button class="btn" onclick="startAll()"><i class=ic-dice></i> 전체 랜덤 20</button>
     <button class="btn" onclick="startReview()" ${save.wrong.length?"":"disabled"}><i class=ic-book></i> 오답 복습 (${save.wrong.length})</button>
     <button class="btn" onclick="gallery()"><i class=ic-book></i> 그림 도감</button>
-    <button class="btn" onclick="shop()"><i class=ic-shop></i> 상점</button>
+    <button class="btn" onclick="shop()"><i class=ic-shop></i> 상점·장비</button>
     <button class="btn" onclick="badges()"><i class=ic-medal></i> 업적 ${Object.keys(save.badges).length}/${Object.keys(BADGES).length}</button>
   </div>
   <div class="map">
@@ -678,12 +754,33 @@ function home(){
   </div>
   <p class="small" style="margin-top:14px">v${APP_VER} · <i class=ic-star></i> ${total}/${STAGES.length*3} · 최고 콤보 ${save.best} · 단축키: 객관식 <kbd>1</kbd>~<kbd>4</kbd>, O/X <kbd>O</kbd>/<kbd>X</kbd>, 다음 <kbd>Enter</kbd></p>`;
 }
-function shop(){
+let SHOPTAB="gear";
+function shop(tab){if(tab)SHOPTAB=tab;
+  const T=SHOPTAB;
   app.innerHTML=`<div class="top"><span><i class=ic-shop></i> 대장간 상점</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>${hud()}
-  <div class="card" style="margin-top:12px"><div class="row" style="gap:12px;margin-bottom:10px">${px("alchemist",64,{p:"#333c57",P:"#566c86"},"bob")}<div class="bubble">"정답으로 번 골드로 장비를 챙겨 가게. 내일 시험장엔 못 들고 가지만…"</div></div>
-  <div class="opts">${Object.entries(ITEMS).map(([k,it])=>`<div class="shopitem"><span style="font-size:30px">${it.ico}</span>
+  <div class="card" style="margin-top:12px"><div class="row" style="gap:12px;margin-bottom:10px">${px("alchemist",64,{p:"#333c57",P:"#566c86"},"bob")}<div class="bubble">"${T==="gear"?"장비는 한 번 사면 영구! 장착해야 효과가 붙는다네.":"소모품은 전투 중에 한 번씩 쓰는 거라네."}"</div></div>
+  <div class="tabs"><button class="btn ${T==="gear"?"on":""}" onclick="shop('gear')"><i class=ic-sword></i> 장비</button><button class="btn ${T==="item"?"on":""}" onclick="shop('item')"><i class=ic-potion></i> 소모품</button></div>
+  ${T==="item"?`<div class="opts">${Object.entries(ITEMS).map(([k,it])=>`<div class="shopitem"><span style="font-size:30px">${it.ico}</span>
     <div style="flex:1"><b>${it.name}</b> <span class="small">보유 ${save.items[k]||0}</span><div class="small">${it.desc}</div></div>
-    <button class="btn primary" onclick="buy('${k}')" ${save.gold<it.price?"disabled":""}><i class=ic-coin></i> ${it.price}</button></div>`).join("")}</div></div>`;
+    <button class="btn primary" onclick="buy('${k}')" ${save.gold<it.price?"disabled":""}><i class=ic-coin></i> ${it.price}</button></div>`).join("")}</div>`
+  :Object.keys(SLOTN).map(sl=>`<div class="slot" style="margin:12px 0 6px">${SLOTN[sl]}</div><div class="opts">${GEAR.filter(g=>g.slot===sl).map(g=>{
+     const own=save.gear.owned.includes(g.id),eq=save.gear.eq[sl]===g.id;
+     return `<div class="gear ${eq?"eq":""}"><div class="gi">${g.ico}</div><div style="flex:1"><b>${g.name}</b>${eq?' <span class="stamp" style="border-color:var(--gold);color:var(--gold)">장착</span>':""}<div class="small">${g.d}</div></div>
+     ${own?`<button class="btn" onclick="equip('${g.id}')">${eq?"해제":"장착"}</button>`:`<button class="btn primary" onclick="buyGear('${g.id}')" ${save.gold<g.price?"disabled":""}><i class=ic-coin></i> ${g.price}</button>`}</div>`}).join("")}</div>`).join("")}
+  </div>`;
+}
+function buyGear(id){const g=GEAR.find(x=>x.id===id);if(!g||save.gold<g.price||save.gear.owned.includes(id))return;save.gold-=g.price;save.gear.owned.push(id);save.gear.eq[g.slot]=id;persist();SFX.lvl();toast(`${g.ico} <b>${g.name}</b> 장착!`);shop()}
+function equip(id){const g=GEAR.find(x=>x.id===id);if(!g)return;save.gear.eq[g.slot]=save.gear.eq[g.slot]===id?null:id;persist();SFX.coin();shop()}
+function settings(){
+  const o=save.opt,seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn ${o[k]===v?"on":""}" onclick="save.opt.${k}=${JSON.stringify(v).replace(/"/g,"'")};persist();settings()">${l}</button>`).join("")}</div>`;
+  app.innerHTML=`<div class="top"><span><i class=ic-gear></i> 설정</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>
+  <div class="card">
+   <div class="set"><div><b>문제 타이머</b><div class="small">시간이 끝나면 오답 처리 · 보스가 공격해요</div></div>${seg("timer",[["off","끔"],["relax","여유"],["normal","보통"]])}</div>
+   <div class="set"><div><b>화면 흔들림</b><div class="small">멀미가 나면 줄이세요</div></div>${seg("shake",[[0,"끔"],[.5,"약하게"],[1,"보통"]])}</div>
+   <div class="set"><div><b>번쩍임</b><div class="small">끄면 옅은 색조로 대체</div></div>${seg("flash",[[true,"켜기"],[false,"줄이기"]])}</div>
+   <div class="set"><div><b>진동</b></div>${seg("vib",[[true,"켜기"],[false,"끄기"]])}</div>
+   <div class="set"><div><b>소리</b></div><div class="seg"><button class="btn ${!save.mute?"on":""}" onclick="save.mute=false;persist();settings()">켜기</button><button class="btn ${save.mute?"on":""}" onclick="save.mute=true;persist();settings()">끄기</button></div></div>
+  </div>`;
 }
 function buy(k){const it=ITEMS[k];if(save.gold<it.price)return;save.gold-=it.price;save.items[k]=(save.items[k]||0)+1;persist();SFX.coin();shop()}
 function badges(){
@@ -695,7 +792,7 @@ function badges(){
 function begin(title,bossKey,bossName,qs,stageId){
   const B=BOSS[bossKey];
   G={title,B,bossName,qs,stageId,i:0,hp:maxHp(),max:maxHp(),mhp:100,correct:0,answered:false,base:100/qs.length,
-     combo:0,maxCombo:0,gold:0,xp:0,dmgTaken:0,shield:false,dead:false,t0:0};
+     combo:0,maxCombo:0,gold:0,xp:0,dmgTaken:0,shield:false,dead:false,t0:0,enraged:false};
   render();
 }
 function startStage(id){const s=STAGES.find(x=>x.id===id);begin(s.title,id,s.bossName,shuffle(s.qs),id)}
@@ -713,7 +810,7 @@ function useItem(k){
 }
 function updHud(){
   const q=G.qs[G.i];
-  document.querySelector(".hp>i").style.width=(G.hp/G.max*100)+"%";
+  document.querySelector(".hp>i").style.width=(G.hp/G.max*100)+"%";document.querySelector(".hp>b").style.width=(G.hp/G.max*100)+"%";document.querySelector(".mhp>b").style.width=Math.max(0,G.mhp)+"%";
   document.getElementById("hpn").textContent=`${G.hp}/${G.max}`;
   document.querySelector(".mhp>i").style.width=Math.max(0,G.mhp)+"%";
   document.getElementById("items").innerHTML=itemBar(q);
@@ -724,14 +821,14 @@ function render(){
   const q=G.qs[G.i];
   app.innerHTML=`
   <div class="top"><span>${G.title}</span><span>${G.i+1} / ${G.qs.length} · <i class=ic-coin></i> +${G.gold}</span><a href="#" onclick="home();return false">⟵ 나가기</a></div>
-  <div class="card" id="card">
+  <div class="card ${G.enraged&&G.mhp>0?"enraged":""}" id="card">
     <div class="arena">
       <div class="fighter"><div class="stagebox">${px("knight",88,null,"idle","me")}</div><div class="name">Lv.${level()} 티타늄 기사</div>
-        <div class="bar hp"><i style="width:${G.hp/G.max*100}%"></i></div><div class="small">TiO₂ 보호막 <span id="hpn">${G.hp}/${G.max}</span></div></div>
+        <div class="bar hp"><b style="width:${G.hp/G.max*100}%"></b><i style="width:${G.hp/G.max*100}%"></i></div><div class="small">TiO₂ 보호막 <span id="hpn">${G.hp}/${G.max}</span></div></div>
       <div class="vs"><div id="cmb"></div><div class="vstxt">VS</div></div>
       <div class="fighter"><div class="bubble boss" id="say">${G.mhp<=0?"…크윽":G.B.taunt[G.i%G.B.taunt.length]}</div>
         <div class="stagebox">${px(G.B.spr,88,G.B.swap,G.mhp<=0?"dead":"idle2","mon")}</div><div class="name">${G.bossName}</div>
-        <div class="bar mhp"><i style="width:${Math.max(0,G.mhp)}%"></i></div><div class="small">HP${G.mhp<=0?" · 격파! 보너스 라운드 <i class=ic-coin></i>×2":""}</div></div>
+        <div class="bar mhp"><b style="width:${Math.max(0,G.mhp)}%"></b><i style="width:${Math.max(0,G.mhp)}%"></i></div><div class="small">HP${G.mhp<=0?" · 격파! 보너스 라운드 <i class=ic-coin></i>×2":G.enraged?" · <b style=\"color:#ff5a6e\">분노!</b>":""}</div></div>
     </div>
     <div class="row" style="justify-content:space-between"><div><span class="tag">${({mc:"객관식",ox:"O / X",calc:"계산",sort:"분류"})[q.type]}</span>${q._s?`<span class="tag">${q._s}</span>`:""}</div><div class="row" id="items"></div></div>
     <div class="timer"><i id="tbar"></i></div>
@@ -740,8 +837,12 @@ function render(){
     <div id="ex"></div>
   </div>`;
   G.answered=false;G.t0=Date.now();
-  const lim=(q.type==="calc"||q.type==="sort")?30:12;G.lim=lim;
-  const tb=document.getElementById("tbar");tb.style.transition="none";tb.style.width="100%";void tb.offsetWidth;tb.style.transition=`width ${lim}s linear`;tb.style.width="0%";
+  const lim=timeLimit(q);G.lim=lim;clearTimeout(G.tmo);clearTimeout(G.tw);
+  const tb=document.getElementById("tbar");
+  if(lim){tb.style.transition="none";tb.style.width="100%";void tb.offsetWidth;tb.style.transition=`width ${lim}s linear`;tb.style.width="0%";
+    G.tw=setTimeout(()=>{if(G&&!G.answered){tb.parentNode.classList.add("low");const m=document.getElementById("mon"),b=document.getElementById("say");if(m)m.classList.add("charge");if(b){b.classList.add("warn");b.innerHTML="<i class=ic-bolt></i> 공격 준비!"}}},lim*700);
+    G.tmo=setTimeout(()=>{if(G&&!G.answered&&document.getElementById("area")){G.timeout=true;answer(false,null)}},lim*1000);}
+  else tb.parentNode.style.visibility="hidden";
   updHud();
   const area=document.getElementById("area");
   if(q.type==="mc"){
@@ -779,8 +880,11 @@ function render(){
 }
 
 function answer(ok,btn){
-  if(G.answered)return;G.answered=true;
+  if(G.answered)return;G.answered=true;clearTimeout(G.tmo);clearTimeout(G.tw);
   const q=G.qs[G.i],me=document.getElementById("me"),mon=document.getElementById("mon"),card=document.getElementById("card");
+  if(mon)mon.classList.remove("charge");const sayEl=document.getElementById("say");if(sayEl&&sayEl.classList.contains("warn")){sayEl.classList.remove("warn");sayEl.textContent=G.B.taunt[G.i%G.B.taunt.length]}
+  document.querySelector(".timer").classList.remove("low");const timedOut=!!G.timeout;G.timeout=false;
+  document.querySelectorAll("#area button,#area input").forEach(b=>b.disabled=true);
   const tb=document.getElementById("tbar");const w=getComputedStyle(tb).width;tb.style.transition="none";tb.style.width=w;
   if(q.type==="mc"){document.querySelectorAll("#area button").forEach(b=>{b.disabled=true;if(+b.dataset.k===q.a)b.classList.add("ok")});if(!ok&&btn)btn.classList.add("bad")}
   if(q.type==="ox"){document.querySelectorAll("#area button").forEach(b=>{b.disabled=true;if((b.dataset.v==="1")===q.a)b.classList.add("ok")});if(!ok&&btn)btn.classList.add("bad")}
@@ -788,19 +892,19 @@ function answer(ok,btn){
   let msg="";
   if(ok){
     G.correct++;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
-    const fast=(Date.now()-G.t0)/1000<=G.lim, crit=Math.random()<.15;
-    let mult=1+Math.min(G.combo-1,4)*.15;if(fast)mult*=1.25;if(crit)mult*=1.8;
-    const dmg=Math.round(G.base*mult);
+    const el=(Date.now()-G.t0)/1000,fast=G.lim?el<=G.lim*.4:el<=((q.type==="calc"||q.type==="sort")?20:8), crit=Math.random()<stat("crit");
+    const dmg=dmgOf(G.base,G.combo,fast,crit);
     const bonus=G.mhp<=0?2:1;
-    const gold=Math.round((5+Math.min(G.combo,5)+(fast?2:0))*bonus);G.gold+=gold;G.xp+=gold;
+    const gold=Math.round((5+Math.min(G.combo,5)+(fast?2:0))*bonus*(1+stat("gold")));G.gold+=gold;G.xp+=gold;
     anim(me,"lunge");
     setTimeout(()=>{
-      if(G.mhp>0){G.mhp-=dmg;anim(mon,"hit");burst(mon,crit?["#ffcd75","#ef7d57","#f4f4f4"]:["#41a6f6","#73eff7","#f4f4f4"],crit?22:12);
+      if(G.mhp>0){G.mhp-=dmg;anim(mon,"hit");fx(crit?"large":"medium",mon);
+        if(!G.enraged&&G.mhp>0&&G.mhp<=50){G.enraged=true;card.classList.add("enraged");setTimeout(()=>{const b=document.getElementById("say");if(b)b.textContent="크으… 분노했다! 이제 피해가 커진다!";toast("<i class=ic-fire></i> <b>보스 분노!</b> 오답 피해 ↑")},300)}
         const[x,y]=center(mon);floatText((crit?"CRITICAL! ":"")+"-"+dmg,crit?"#ffcd75":"#f4f4f4",x,y-30,crit);
-        if(G.mhp<=0){G.mhp=0;setTimeout(()=>{anim(mon,"dead");SFX.die();burst(mon,["#ff004d","#ffcd75","#f4f4f4","#a05bd0"],30);
+        if(G.mhp<=0){G.mhp=0;card.classList.remove("enraged");setTimeout(()=>{anim(mon,"dead");SFX.die();fx("large",mon,["#ff004d","#ffcd75","#f4f4f4","#a05bd0"]);
           document.getElementById("say").textContent="크아악…! 격파당했다!";toast("<i class=ic-burst></i> <b>보스 격파!</b> 남은 문제는 골드 ×2 보너스 라운드");},250)}
-      }else{const[x,y]=center(mon);floatText("+"+gold+" <i class=ic-coin></i>","#ffcd75",x,y-30)}
-      crit?SFX.crit():SFX.hit();if(crit)anim(card,"quake");
+      }else{const[x,y]=center(mon);floatText("+"+gold+" <i class=ic-coin></i>","#ffcd75",x,y-30);fx("small",mon)}
+      crit?SFX.crit():SFX.hit();if(crit)vib(40);
       updHud();
     },180);
     if(fast)setTimeout(()=>{const[x,y]=center(me);floatText("<i class=ic-bolt></i> 신속!","#73eff7",x,y-50)},250);
@@ -812,12 +916,12 @@ function answer(ok,btn){
     anim(mon,"atk");
     setTimeout(()=>{
       if(G.shield){G.shield=false;SFX.block();burst(me,["#94b0c2","#f4f4f4"]);const[x,y]=center(me);floatText("BLOCK!","#94b0c2",x,y-30)}
-      else{const d=20;G.hp=Math.max(0,G.hp-d);G.dmgTaken+=d;anim(me,"hurt");anim(card,"quake");SFX.wrong();vib(120);burst(me,["#ff004d","#b13e53"]);const[x,y]=center(me);floatText("-"+d,"#ff6b6b",x,y-30)}
+      else{const d=bossHit(G.enraged&&G.mhp>0,G.qs.length);G.hp=Math.max(0,G.hp-d);G.dmgTaken+=d;anim(me,"hurt");SFX.wrong();vib(120);fx(G.enraged?"large":"medium",me,["#ff004d","#b13e53","#f4f4f4"]);if(!G.enraged)flash("rgba(255,0,77,.5)");const[x,y]=center(me);floatText("-"+d,"#ff6b6b",x,y-30)}
       updHud();
       if(G.hp<=0){G.dead=true;setTimeout(()=>{anim(me,"dead");document.getElementById("next").textContent="결과 보기"},300)}
     },220);
     if(wi<0)save.wrong.push(q.q);
-    msg=`<i class=ic-xmark></i> 오답 <span class="small">· 오답 노트에 저장됨</span>`;
+    msg=`<i class=ic-xmark></i> ${timedOut?"시간 초과":"오답"} <span class="small">· 오답 노트에 저장됨</span>`;
   }
   persist();
   const ans=q.type==="calc"?`정답: ${Number.isInteger(q.a)?q.a:q.a.toFixed(2)} ${q.unit||""}\n`:"";
