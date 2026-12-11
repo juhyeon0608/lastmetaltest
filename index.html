@@ -1096,7 +1096,7 @@ function newRun(start){
 }
 function startPick(){
   const opts=sshuffle(Object.keys(RELICS).filter(k=>k!=="max"),rng(Date.now()>>>0)).slice(0,3);
-  app.innerHTML=`<div class="top"><span><i class=ic-dice></i> 새 런</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>
+  app.innerHTML=`<div class="top"><span><i class=ic-dice></i> 새 런</span><a href="#" onclick="home();return false">⟵ 홈</a></div>
   <div class="card"><h1 style="margin-top:0">시작 유물을 고르세요</h1><p class="small">런 동안만 유지되는 효과예요. 런은 3막(시험 범위 전체)이고, 보호막이 0이 되면 끝납니다.</p>
   <div class="opts">${opts.map(k=>`<button class="btn" onclick="newRun('${k}')"><b><i class=ic-gem></i> ${RELICS[k].n}</b><div class="small">${RELICS[k].d}</div></button>`).join("")}</div></div>`;
 }
