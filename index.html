@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>티타늄 던전 — 금속재료특론 기말 대비 게임</title>
+<style>
+:root{
+  --bg:#141020; --panel:#1f1a30; --panel2:#2a2440; --line:#463d66;
+  --text:#f4f4f4; --muted:#a49cc0; --ti:#73eff7; --ok:#38b764; --bad:#ff004d; --gold:#ffcd75; --oxide:#a05bd0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.btn,.chip,.floor,.bin,.hud,.logo,.arena,.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:var(--text);min-height:100vh;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  background-color:var(--bg);
+  background-image:linear-gradient(rgba(20,16,32,.82),rgba(20,16,32,.92)),
+    repeating-linear-gradient(0deg,#2a2440 0 2px,transparent 2px 32px),repeating-linear-gradient(90deg,#2a2440 0 2px,transparent 2px 64px);
+  overflow-x:hidden}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+.logo{font-size:34px;font-weight:900;letter-spacing:1px;margin:6px 0 2px;color:var(--gold);text-shadow:3px 3px 0 #b13e53,6px 6px 0 #1a1c2c}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:4px 0 14px;font-size:14px}
+.px{image-rendering:pixelated;image-rendering:crisp-edges;display:inline-block;vertical-align:middle}
+.card{background:var(--panel);border:3px solid #1a1c2c;box-shadow:0 0 0 3px var(--line),6px 6px 0 3px #0b0814;border-radius:6px;padding:16px;margin:4px}
+.btn{background:var(--panel2);color:var(--text);border:2px solid #1a1c2c;box-shadow:0 0 0 2px var(--line),0 4px 0 2px #0b0814;border-radius:4px;padding:11px 14px;
+  font-size:15px;cursor:pointer;text-align:left;transition:transform .08s;font-family:inherit;margin:2px}
+.btn:hover:not(:disabled){box-shadow:0 0 0 2px var(--ti),0 4px 0 2px #0b0814}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 2px var(--ti),0 1px 0 2px #0b0814}
+.btn:disabled{cursor:default;opacity:.55}
+.btn.primary{background:linear-gradient(180deg,#5d7bf0,#3b5dc9);font-weight:800;text-align:center}
+.btn.ok{box-shadow:0 0 0 2px var(--ok);background:#173a2a;opacity:1}
+.btn.bad{box-shadow:0 0 0 2px var(--bad);background:#3e1424;opacity:1}
+.btn.gone{opacity:.15;text-decoration:line-through}
+.btn.mini{padding:6px 9px;font-size:18px;text-align:center}
+.item sub{font-size:11px;color:var(--gold);margin-left:2px}
+.hud{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--panel);border:3px solid #1a1c2c;box-shadow:0 0 0 3px var(--line);border-radius:6px;padding:10px 14px;margin:4px}
+.ttl{color:var(--ti);font-weight:700}
+.gold{font-weight:900;color:var(--gold);font-size:18px;margin-right:6px}
+.xpbar{height:10px;width:200px;max-width:52vw;background:#0b0814;border:2px solid #1a1c2c;margin:4px 0}
+.xpbar>i{display:block;height:100%;background:repeating-linear-gradient(90deg,#73eff7 0 6px,#41a6f6 6px 8px)}
+.map{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.floor{display:flex;align-items:center;gap:12px;padding:12px;background:var(--panel2);border:3px solid #1a1c2c;box-shadow:0 0 0 3px var(--line),4px 4px 0 3px #0b0814;border-radius:6px;cursor:pointer;position:relative;transition:transform .1s}
+.floor:hover{transform:translateX(4px);box-shadow:0 0 0 3px var(--ti),4px 4px 0 3px #0b0814}
+.floor.clear{box-shadow:0 0 0 3px #38b764,4px 4px 0 3px #0b0814}
+.floor.final{background:linear-gradient(135deg,#3a2a14,#2a2440);box-shadow:0 0 0 3px var(--gold),4px 4px 0 3px #0b0814}
+.fl-n{font-weight:900;font-size:20px;color:var(--gold);width:34px;text-align:center}
+.floor .t{font-weight:800;font-size:16px}
+.floor .d{color:var(--muted);font-size:12.5px;margin-top:3px}
+.floor .s{margin-top:5px;font-size:14px;color:var(--gold)}
+.stamp{display:inline-block;border:2px solid #38b764;color:#38b764;font-size:11px;font-weight:900;padding:0 5px;transform:rotate(-8deg);margin-left:6px}
+.arena{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px;padding:10px 6px 8px;border-radius:4px;
+  background:linear-gradient(180deg,#241d3a 0%,#2d2448 62%,#3a2f52 62%,#3a2f52 64%,#2a2238 64%);
+  background-size:100% 100%;position:relative;overflow:hidden}
+.arena:before{content:"";position:absolute;inset:auto 0 0 0;height:36%;background:repeating-linear-gradient(90deg,transparent 0 30px,rgba(0,0,0,.18) 30px 32px)}
+.fighter{flex:1 1 0;min-width:0;text-align:center;position:relative;z-index:1}
+.stagebox{height:100px;display:flex;align-items:flex-end;justify-content:center;gap:12px}
+.name{font-weight:800;margin-top:2px;font-size:14px}
+.bar{height:14px;background:#0b0814;border:2px solid #1a1c2c;margin:4px auto 2px;max-width:170px}
+.bar>i{display:block;height:100%;transition:width .35s}
+.hp>i{background:repeating-linear-gradient(90deg,#a7f070 0 6px,#38b764 6px 8px)}
+.mhp>i{background:repeating-linear-gradient(90deg,#ef7d57 0 6px,#b13e53 6px 8px)}
+.vs{text-align:center;flex:0 0 auto;min-width:44px;align-self:center;z-index:1}
+.vstxt{color:var(--gold);font-weight:900;font-size:22px;text-shadow:2px 2px 0 #b13e53}
+.combo{display:inline-block;font-weight:900;color:#73eff7;font-size:15px;animation:pulse .6s infinite alternate;white-space:nowrap}
+.combo.fire{color:#ffcd75;text-shadow:0 0 8px #ef7d57;font-size:17px}
+@keyframes pulse{to{transform:scale(1.15)}}
+.bubble{background:#f4f4f4;color:#1a1c2c;border:2px solid #1a1c2c;border-radius:6px;padding:6px 9px;font-size:12.5px;font-weight:700;position:relative;line-height:1.35}
+.bubble.boss{margin:0 auto 4px;max-width:min(200px,100%);min-height:30px;word-break:keep-all}
+.bubble.boss:after{content:"";position:absolute;bottom:-8px;left:50%;border:6px solid transparent;border-top-color:#f4f4f4}
+.timer{height:6px;background:#0b0814;margin:10px 0 4px;border:1px solid #1a1c2c}
+.timer>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff004d,#ffcd75,#73eff7)}
+.q{font-size:18px;line-height:1.55;margin:8px 0 14px;white-space:pre-line}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:3px;background:#3b2f5e;color:var(--ti);margin-right:6px;font-weight:700}
+.opts{display:grid;gap:8px}
+.explain{margin-top:14px;padding:12px 14px;border-radius:4px;background:#160f26;border-left:5px solid var(--ti);line-height:1.6;white-space:pre-line}
+.explain.good{border-left-color:var(--ok)} .explain.wrong{border-left-color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text]{background:#0b0814;color:var(--text);border:2px solid var(--line);border-radius:4px;padding:12px;font-size:16px;width:180px;font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{padding:8px 12px;border-radius:4px;background:var(--panel2);border:2px solid var(--line);cursor:pointer;font-weight:700}
+.chip.sel{border-color:var(--gold);color:var(--gold)}
+.chip.ok{border-color:var(--ok);color:#a7f070} .chip.bad{border-color:var(--bad);color:#ff6b8b}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bin{min-height:90px;border:2px dashed var(--line);border-radius:4px;padding:8px;cursor:pointer}
+.bin:hover{border-color:var(--ti)}
+.bin .bt{font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin:4px 4px 10px}
+.top a{color:var(--muted)}
+.list{line-height:1.7}
+.small{font-size:12.5px;color:var(--muted)}
+kbd{background:#3b2f5e;border-radius:3px;padding:1px 6px;font-size:12px}
+.shopitem{display:flex;gap:12px;align-items:center;padding:10px;background:var(--panel2);border:2px solid var(--line);border-radius:4px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{text-align:center;padding:14px 8px;background:var(--panel);border:3px solid #1a1c2c;box-shadow:0 0 0 3px var(--line);border-radius:6px;opacity:.5}
+.badge.on{opacity:1;box-shadow:0 0 0 3px var(--gold)}
+.reward{display:inline-flex;flex-direction:column;gap:4px;text-align:left;background:#160f26;padding:10px 18px;border:2px solid var(--line);border-radius:4px;font-size:16px}
+.lvup{margin:14px auto 4px;font-size:22px;font-weight:900;color:var(--gold);animation:pulse .5s infinite alternate}
+/* 애니메이션 */
+.bob{animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.idle{animation:bob 1s steps(2) infinite}
+.idle2{animation:bob2 1.4s steps(2) infinite}
+@keyframes bob2{50%{transform:translateY(-5px) scaleX(1.04)}}
+.lunge{animation:lunge .35s ease-out}
+@keyframes lunge{40%{transform:translateX(70px) rotate(8deg)}100%{transform:none}}
+.atk{animation:atk .4s ease-out}
+@keyframes atk{40%{transform:translateX(-70px) scale(1.12)}100%{transform:none}}
+.hit{animation:hit .4s}
+@keyframes hit{0%,40%,80%{filter:brightness(4) saturate(0)}20%{transform:translateX(10px)}60%{transform:translateX(-6px)}20%,60%,100%{filter:none}}
+.hurt{animation:hurt .45s}
+@keyframes hurt{0%,50%{filter:brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(6)}25%{transform:translateX(-12px)}75%{transform:translateX(8px)}}
+.dead{animation:die .9s forwards}
+@keyframes die{0%{filter:brightness(4)}30%{transform:rotate(-10deg)}100%{transform:translateY(16px) rotate(90deg);opacity:.25;filter:grayscale(1)}}
+.shielded{filter:drop-shadow(0 0 6px #73eff7) drop-shadow(0 0 2px #f4f4f4)}
+.glow{animation:glow .6s}
+@keyframes glow{50%{filter:drop-shadow(0 0 16px #73eff7) brightness(1.6)}}
+.quake{animation:quake .3s}
+@keyframes quake{25%{transform:translate(-5px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,-2px)}}
+.float{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:26px;font-weight:900;pointer-events:none;animation:fl 1.1s forwards;z-index:50;
+  text-shadow:2px 2px 0 #1a1c2c,-1px -1px 0 #1a1c2c;white-space:nowrap}
+.float.big{font-size:34px}
+@keyframes fl{0%{transform:translate(-50%,-50%) scale(.6)}20%{transform:translate(-50%,-80%) scale(1.15)}100%{transform:translate(-50%,-170%);opacity:0}}
+.spark{position:fixed;width:6px;height:6px;pointer-events:none;z-index:40;animation:spark .7s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.conf{position:fixed;top:-12px;width:8px;height:8px;z-index:60;pointer-events:none;animation:conf linear forwards}
+@keyframes conf{to{transform:translateY(105vh) rotate(720deg)}}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1f1a30;border:3px solid var(--gold);padding:10px 16px;border-radius:6px;z-index:70;
+  animation:toast 2.6s forwards;font-size:15px;box-shadow:4px 4px 0 #0b0814;white-space:nowrap}
+@keyframes toast{0%{transform:translate(-50%,-80px)}12%,85%{transform:translate(-50%,0)}100%{transform:translate(-50%,-80px);opacity:0}}
+@media (max-width:520px){.q{font-size:16.5px}.stagebox{height:84px}.stagebox .px{width:64px!important;height:64px!important}.arena{padding:8px 2px}.name{font-size:12px}.vstxt{font-size:16px}.top{flex-wrap:wrap;gap:4px}.logo{font-size:28px}.bubble.boss{font-size:11px}}
+i[class^="ic-"]{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;background-size:100% 100%;background-repeat:no-repeat;font-style:normal;margin:0 .08em}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const APP_VER=4; /* 게임 내용 버전: 바꿀 때마다 1씩 올리면 앱이 자동으로 받아 감 */
+window.onAndroidBack=function(){ if(document.querySelector('.logo')) return false; clearInterval(window.ET); if(document.getElementById('ta')&&!document.getElementById('eres').innerHTML){essayList();return true} home(); return true; };
+window.onUpdateReady=function(v){ const d=document.createElement('div'); d.className='toast'; d.style.animation='none'; d.style.whiteSpace='normal';
+  d.innerHTML='<i class=ic-up></i> 새 버전(v'+v+') 준비됨 <button class="btn mini" style="font-size:14px;margin-left:8px" onclick="AndroidApp.applyUpdate()">지금 적용</button> <button class="btn mini" style="font-size:14px" onclick="this.parentNode.remove()">나중에</button>'; document.body.appendChild(d); };
+/* ================= 문제 은행 =================
+ type: mc(객관식) | ox | calc(계산) | sort(분류)
+*/
+const STAGES = [
+{ id:"s1", title:"1층 · 결정구조의 방", boss:"🧊", bossName:"HCP 골렘", desc:"α/β 상, β-transus, 슬립계",
+  qs:[
+  {type:"mc", q:"순수 티타늄이 저온에서 갖는 결정구조와 이름은?", o:["BCC, β-Ti","HCP, α-Ti","FCC, γ-Ti","HCP, β-Ti"], a:1,
+   e:"저온: 조밀육방(hcp) = α 티타늄\n고온: 체심입방(bcc) = β 티타늄"},
+  {type:"calc", q:"순수 티타늄의 β-transus 온도는 몇 ℃? (±2 허용)", a:882, tol:2, unit:"℃",
+   e:"β-transus = 882 ± 2 ℃. 이 온도 위에서 bcc β, 아래에서 hcp α."},
+  {type:"mc", q:"α상(hcp)이 β상(bcc)에 비해 가지는 특성이 아닌 것은?", o:["소성변형 저항이 더 크다","연성이 더 크다","기계적·물리적 성질이 이방적이다","크리프 저항이 더 크다"], a:1,
+   e:"α는 β보다: ① 소성변형 저항↑ ② 연성↓ ③ 이방성 ④ 확산속도 최소 100배(두 자릿수) 낮음 ⑤ 크리프 저항↑"},
+  {type:"mc", q:"α상의 확산 속도는 β상에 비해 얼마나 낮은가?", o:["약 2배","약 10배","최소 100배 (두 자릿수)","거의 같다"], a:2,
+   e:"\"at least two orders of magnitude lower\" → 최소 100배 낮음. 그래서 α가 크리프·산화에 강함."},
+  {type:"ox", q:"티타늄 합금이 두드러지는 두 가지 성질은 '높은 비강도'와 '우수한 내식성'이다.", a:true,
+   e:"슬라이드 3쪽 첫 문장: high specific strength + excellent corrosion resistance."},
+  {type:"mc", q:"hcp α-Ti의 슬립 방향은?", o:["<111>","<110>","<11-20>","<0001>"], a:2,
+   e:"슬립면: basal {0001}, prism {10-10}, pyramidal {10-11} / 슬립 방향: <11-20> (Fig 1.4)"},
+  {type:"mc", q:"α-Ti의 격자상수(Fig 1.3)로 옳은 것은?", o:["a=0.295 nm, c=0.468 nm","a=0.332 nm, c=0.468 nm","a=0.468 nm, c=0.295 nm","a=0.286 nm"], a:0,
+   e:"α(hcp): a = 0.295 nm, c = 0.468 nm / β(bcc): a = 0.332 nm"},
+  {type:"ox", q:"티타늄 밀도(4.51 g/cm³)는 저탄소강(7.85)의 약 60% 수준이다.", a:true,
+   e:"Light: 저탄소강·스테인리스의 약 60% 무게. 비강도는 저탄소강의 2배, 알루미늄의 약 3배."},
+]},
+{ id:"s2", title:"2층 · 합금원소 분류소", boss:"⚗️", bossName:"안정화 연금술사", desc:"α/β 안정화 원소, 중성 원소",
+  qs:[
+  {type:"sort", q:"원소를 알맞은 칸으로 분류하세요. (원소 클릭 → 칸 클릭)",
+   bins:["중성","α-안정화","β-동형(isomorphous)","β-공석(eutectoid)"],
+   items:{"Sn":0,"Zr":0,"Al":1,"O":1,"N":1,"C":1,"Mo":2,"V":2,"Ta":2,"Nb":2,"Fe":3,"Cr":3,"Mn":3,"H":3},
+   e:"Fig 1.7\n중성: Sn, Zr\nα-안정화: Al, O, N, C\nβ-동형: Mo, V, Ta, Nb\nβ-공석: Fe, Mn, Cr, Co, Ni, Cu, Si, H\n※ 한글 요약 슬라이드엔 '중성(O, Zr)'로 적혀있지만 그림(Fig 1.7)상 O는 α-안정화 원소입니다."},
+  {type:"mc", q:"α-안정화 원소의 효과는?", o:["β상 영역을 저온으로 확장","α상 영역을 고온으로 확장(β-transus ↑)","β-transus에 영향 없음","α상을 불안정화"], a:1,
+   e:"α-안정화(Al 등): α 영역을 고온 쪽으로 확장 → β-transus 상승\nβ-안정화(Mo, V 등): β 영역을 저온 쪽으로 이동 → β-transus 하강"},
+  {type:"mc", q:"Ti-6Al-4V에서 Al과 V의 역할을 바르게 짝지은 것은?", o:["Al: β-안정화, V: α-안정화","Al: α-안정화, V: β-안정화","둘 다 α-안정화","둘 다 중성"], a:1,
+   e:"Al = α-안정화, V = β-안정화(동형) → 그래서 Ti-6Al-4V는 α+β 합금"},
+  {type:"mc", q:"cp(상업용 순수) 티타늄 등급(Grade 1~4)을 구분하는 주된 기준은?", o:["Fe 함량","산소 함량","Al 함량","결정립 크기"], a:1,
+   e:"cp-Ti 등급은 주로 산소 함량으로 구분. 산소는 침입형 원소로 강도를 크게 높이고 연성을 낮춤.\nC, Fe는 제조공정에서 들어오는 불순물."},
+  {type:"ox", q:"cp 티타늄에서 의도적으로 첨가되는 합금원소는 산소뿐이다.", a:true,
+   e:"\"only oxygen is intentionally alloyed\" — 탄소와 철은 불순물로 취급."},
+  {type:"mc", q:"수백 ppm 수준의 불순물로 존재하는 원소는 주로?", o:["금속 원소 (Mo, V)","비금속 원소 (O, C, N 등)","귀금속 (Au, Pt)","희토류"], a:1,
+   e:"일반 합금원소 외에 수백 ppm 수준의 비금속 원소(산소·탄소·질소 등)가 불순물로 존재."},
+]},
+{ id:"s3", title:"3층 · Al 당량의 함정", boss:"💀", bossName:"Ti₃Al 취화귀", desc:"Al eq. 계산, Ti₃Al, 알루미나이드",
+  qs:[
+  {type:"mc", q:"알루미늄 당량(Al eq.) 식으로 옳은 것은? (wt.%)", o:["Al + Sn/3 + Zr/6 + 10·O","Al + Sn/6 + Zr/3 + O","Al + 3Sn + 6Zr + 10·O","Al + V/3 + Mo/6"], a:0,
+   e:"Al eq. = %Al + 1/3 %Sn + 1/6 %Zr + 10 %O < 9 wt.%"},
+  {type:"calc", q:"Ti-6Al-2Sn-4Zr-2Mo 합금(산소 0.1 wt.%)의 Al 당량은? (소수 둘째 자리까지, ±0.05)", a:6+2/3+4/6+1, tol:0.05, unit:"wt.%",
+   e:"6 + 2/3 + 4/6 + 10×0.1 = 6 + 0.667 + 0.667 + 1.0 = 8.33 wt.% → 9% 미만이라 OK"},
+  {type:"mc", q:"Al eq.가 9 wt.%를 넘으면 어떤 문제가 생기나?", o:["β상이 안정화된다","취성 금속간화합물 Ti₃Al(α₂)이 석출되어 취화","TiO₂ 막이 사라진다","밀도가 급증한다"], a:1,
+   e:"9% 초과 → 합금을 취화시키는 금속간화합물 Ti₃Al 석출"},
+  {type:"mc", q:"Al 함량이 증가할 때의 변화로 옳은 것은?", o:["크리프·산화 저항↑, 연성·가공성↓","크리프 저항↓, 연성↑","모든 성질 향상","산화 저항만↓"], a:0,
+   e:"Al↑ → 크리프 저항·산화 저항 ↑ / 연성·변형능 ↓ (트레이드오프)"},
+  {type:"calc", q:"기존(conventional) 티타늄 합금의 Al 함량은 오랫동안 최대 몇 wt.%로 제한되었나?", a:6, tol:0, unit:"wt.%",
+   e:"최대 6 wt.%. Ti-8-1-1의 높은 Al이 응력부식 문제를 일으켰기 때문."},
+  {type:"mc", q:"Ti₃Al과 TiAl의 상 기호로 옳은 것은?", o:["Ti₃Al = γ, TiAl = α₂","Ti₃Al = α₂, TiAl = γ","둘 다 β","Ti₃Al = β, TiAl = α"], a:1,
+   e:"Ti₃Al = α₂, TiAl = γ → 티타늄 알루미나이드(금속간화합물). 이 영역에서는 Al 6% 제한을 의도적으로 넘김."},
+]},
+{ id:"s4", title:"4층 · 합금 계열의 회랑", boss:"✈️", bossName:"Ti-6Al-4V 수호자", desc:"α, near-α, α+β, 준안정 β",
+  qs:[
+  {type:"calc", q:"Ti-6Al-4V는 전체 티타늄 사용량의 몇 % 이상을 차지하나?", a:50, tol:0, unit:"%",
+   e:"Ti-6Al-4V > 50%, 비합금(cp) 티타늄 20~30%. 알려진 합금 100종 이상 중 상용은 20~30종."},
+  {type:"mc", q:"Ti-6Al-4V의 개발 시기와 장소는?", o:["1970년대, RMI","1950년대 초, 미국 Illinois Institute of Technology","1980년대, 일본 NKK","1960년대, 프랑스"], a:1,
+   e:"1950년대 초 미국 일리노이 공과대학 → 최초의 티타늄 합금 중 하나"},
+  {type:"mc", q:"Ti-6Al-4V가 성공한 두 가지 이유는?", o:["가장 싸고 가장 가볍다","물성의 균형이 좋고, 가장 집중적으로 개발·시험되었다","가장 강하고 가장 고온용이다","용접이 불가능해서"], a:1,
+   e:"① 좋은 물성 균형(강도·인성·연성·내식성) ② 가장 집중적으로 개발·시험된 합금 → 항공우주에서 큰 장점"},
+  {type:"mc", q:"Ti-6Al-4V의 기계적 성질 유지 온도는 대략?", o:["약 200℃","약 400℃","약 700℃","약 1000℃"], a:1,
+   e:"약 400℃까지 기계적 성질 유지. (near-α는 500~550℃)"},
+  {type:"mc", q:"Tab 1.5 기준 Ti-6Al-4V의 β-transus 온도는?", o:["882℃","995℃","1040℃","760℃"], a:1,
+   e:"Ti-6-4: Tβ 995℃, YS 800–1100 MPa, TS 900–1200 MPa, 연신 13–16%, E 110–140 GPa, 경도 300–400 HV, KIc 33–110"},
+  {type:"mc", q:"α 합금이 주로 쓰이는 분야와 중요 성질은?", o:["항공 엔진, 고온강도","화학·프로세스 산업, 내식성과 가공성","자동차, 저가격","의료, 저탄성"], a:1,
+   e:"α 합금: 화학·프로세스 공업 → 내식성·성형성 우선, 비강도는 2순위"},
+  {type:"mc", q:"Near-α 합금의 특징은?", o:["상온 박판 가공용","α의 크리프 저항 + α+β의 높은 강도 → 고온용(500~550℃)","가장 저렴한 합금","1400 MPa 이상 초고강도"], a:1,
+   e:"Near-α = 대표적 고온 합금, 상한 약 500~550℃"},
+  {type:"mc", q:"Ti-6-2-4-2에 Si를 소량(~0.1%) 넣은 이유는?", o:["내식성 향상","Si가 전위에 석출 → 전위 상승(climb) 억제 → 크리프 향상","밀도 감소","용접성 향상"], a:1,
+   e:"1970년대 RMI 연구 → Ti-6-2-4-2-S. 이후 모든 고온 Ti 합금에 Si 최대 0.5% 첨가."},
+  {type:"mc", q:"최초의 고온용 Ti 합금 Ti-8-1-1(Ti-8Al-1Mo-1V)의 문제점은?", o:["크리프 저항 부족","높은 Al 함량으로 응력부식 문제","너무 무거움","산화가 너무 잘 됨"], a:1,
+   e:"높은 Al → 응력부식(stress corrosion) → 현재 상용 합금 Al 최대 6%"},
+  {type:"mc", q:"준안정 β 합금의 특징이 아닌 것은?", o:["1400 MPa 이상으로 경화 가능","고강도+고인성 동시 최적화 가능","우수한 산화 저항과 낮은 비중","복잡한 미세조직"], a:2,
+   e:"β 합금 한계: 상대적으로 높은 비중, 보통 수준의 용접성, 나쁜 산화 거동, 복잡한 미세조직"},
+  {type:"mc", q:"다음 β 합금과 특징의 연결이 틀린 것은?", o:["TIMETAL 15-3: 상온에서 박판(foil) 가공","TIMETAL 21S: 내산화 박판, 섬유강화 복합재 기지","TIMETAL LCB: 저가 β, 자동차용","SP 700: 프랑스 가스터빈용"], a:3,
+   e:"SP 700 = 일본, 미세 bimodal 조직 → 700℃에서도 초소성\nBeta-CEZ = 프랑스, 가스터빈 중간온도용"},
+  {type:"mc", q:"Bimodal 조직이란?", o:["α′ 마르텐사이트 단상","등축 1차 α(αp) + 변태된 β(β_trans) 영역의 혼합","완전 β 단상","층상 펄라이트"], a:1,
+   e:"1차 α 결정립 → 연성·인성 / β 영역 → 강도. 고강도·인성·피로저항의 균형."},
+]},
+{ id:"s5", title:"5층 · 산화의 열역학", boss:"🔥", bossName:"산소 드래곤", desc:"9.1~9.2 산화 vs 부식, 생성에너지",
+  qs:[
+  {type:"mc", q:"산화(oxidation)와 부식(corrosion)의 구분으로 옳은 것은?", o:["산화 = 수용액 중 전기화학 반응","산화 = 대기 중 산소와의 반응(건식 부식), 부식 = 수용액 중 전기화학 과정","둘은 같은 말","부식 = 고온 건조 반응"], a:1,
+   e:"9.1 재료의 열화(deterioration)\n• Oxidation: 대기 산소와 반응 = dry corrosion\n• Corrosion: 수용액에서의 electrochemical process"},
+  {type:"mc", q:"M + O₂ → 산화물 반응에 '필요한 에너지'가 음수(E<0)라면?", o:["안정한 재료","산화되기 쉬운 재료","반응 불가","부동태 재료"], a:1,
+   e:"필요 에너지 E > 0 → 안정(stable)\nE < 0 → 산화되기 쉬움(oxidizable). 생성에너지가 음수로 클수록 산화가 잘 일어남."},
+  {type:"mc", q:"273 K 산화물 생성에너지가 가장 음(−)으로 큰 것은?", o:["Al (Al₂O₃)","Be (BeO)","Ti (TiO)","Fe (Fe₃O₄)"], a:1,
+   e:"Be −1182 > Mg −1162 > Al −1045 > Zr −1028 > Ti −848 > ... Fe −508 (kJ/mol O₂)"},
+  {type:"mc", q:"생성에너지가 양수(+80 kJ/mol)라서 산화되지 않는 금속은?", o:["Ag","Pt","Au","Cu"], a:2,
+   e:"Au +80 → 대기에서 안정. Ag −5, Pt −160, Cu −254."},
+  {type:"calc", q:"표의 Ti(TiO) 산화물 생성에너지는 몇 kJ/mol O₂? (부호 포함)", a:-848, tol:0, unit:"kJ/mol",
+   e:"Ti −848. Ti는 산소 친화력이 매우 커서 산화되기 쉬움 → 그래서 오히려 치밀한 TiO₂ 막이 즉시 생겨 보호됨."},
+  {type:"ox", q:"Ti는 산소 친화력이 매우 높지만, 상온 대기에서 얇고 치밀한 TiO₂ 막이 생겨 내식성이 우수하다.", a:true,
+   e:"High affinity for O → very thin, dense TiO₂ → excellent corrosion behavior. 합금군 중 α가 β보다 더 안정."},
+  {type:"mc", q:"다음 중 산화 경향이 큰 순서(생성에너지 음수가 큰 순)로 옳은 것은?", o:["Fe > Ti > Al","Al > Ti > Fe","Ti > Al > Fe","Fe > Al > Ti"], a:1,
+   e:"Al −1045, Ti −848, Fe −508"},
+]},
+{ id:"s6", title:"6층 · 산화막의 성채 (BOSS)", boss:"🐉", bossName:"필링-베드워스", desc:"9.3 미세기구, 9.4 P-B비 계산",
+  qs:[
+  {type:"mc", q:"M + O → MO 반응의 2단계 중 첫 단계는?", o:["½O₂ + 2e⁻ → O²⁻","M → Mⁿ⁺ + ne⁻","2Mⁿ⁺ + nO²⁻ → M₂Oₙ","M + H₂O → M(OH)ₙ"], a:1,
+   e:"1) 금속 이온화 M → Mⁿ⁺ + ne⁻ (전자 방출)\n2) 산소가 전자 흡수 ½O₂ + 2e⁻ → O²⁻\n종합: 2Mⁿ⁺ + nO²⁻ → M₂Oₙ"},
+  {type:"mc", q:"금속 이온(Mⁿ⁺)이 산화막을 통해 바깥으로 확산하는 경우, 새 산화물은 어디서 생기나?", o:["금속/산화물 계면","산화물/공기 계면 (마커가 산화막 안으로 묻힘)","금속 내부","생기지 않음"], a:1,
+   e:"양이온 외방확산 → 산화물/공기 계면에서 성장 → 마커가 산화막 속으로 들어감(penetration of markers)\nO²⁻ 내방확산 → 금속/산화물 계면에서 성장 → 마커가 표면에 남음"},
+  {type:"mc", q:"P-B비(Pilling–Bedworth ratio)의 정의는?", o:["산화물 밀도 / 금속 밀도","생성된 산화물 부피 / 소비된 금속 부피","금속 질량 / 산화물 질량","산화 속도 상수 비"], a:1,
+   e:"P-B = V_oxide / V_metal = (M_oxide·ρ_metal) / (n·M_metal·ρ_oxide)\nn = 산화물 1분자당 금속 원자 수"},
+  {type:"mc", q:"P-B < 1 이면?", o:["보호성 산화막","다공성 산화막, 보호능력 낮음","과잉 산화물로 균열","산화 불가"], a:1,
+   e:"P-B < 1: 다공성, 보호성 낮음 (예: Mg 0.8)\n1 < P-B < 2: 보호성 (예: Al 1.3, Ti 1.5)\nP-B > 2: 압축응력 과다 → 균열·박리 (예: Fe 2.1, W 3.3)"},
+  {type:"calc", q:"Al의 P-B비를 계산하세요.\nAl₂O₃: M=102 g/mol, ρ=4.0 g/cm³\nAl: M=27 g/mol, ρ=2.7 g/cm³ (±0.05)", a:102*2.7/(2*27*4.0), tol:0.05, unit:"",
+   e:"P-B = (102 × 2.7) / (2 × 27 × 4.0) = 275.4 / 216 = 1.28 ≈ 1.3 → 보호성 산화막\n※ n = 2 (Al₂O₃에 Al 2개) 빼먹지 않기!"},
+  {type:"calc", q:"Mg의 P-B비를 계산하세요.\nMgO: M=40.3, ρ=3.6 / Mg: M=24.3, ρ=1.74 (±0.05)", a:40.3*1.74/(24.3*3.6), tol:0.05, unit:"",
+   e:"P-B = (40.3 × 1.74)/(1 × 24.3 × 3.6) = 70.1/87.5 = 0.80 → < 1 다공성, 비보호"},
+  {type:"calc", q:"Ti의 P-B비를 계산하세요.\nTiO₂: M=79.9, ρ=5.1 / Ti: M=47.9, ρ=4.51 (±0.05)", a:79.9*4.51/(47.9*5.1), tol:0.05, unit:"",
+   e:"P-B = (79.9 × 4.51)/(1 × 47.9 × 5.1) = 360.3/244.3 = 1.47 ≈ 1.5 → 보호성 (Ti 내식성의 이유!)"},
+  {type:"calc", q:"Fe → Fe₂O₃의 P-B비를 계산하세요.\nFe₂O₃: M=159.7, ρ=5.3 / Fe: M=55.85, ρ=7.87 (±0.05)", a:159.7*7.87/(2*55.85*5.3), tol:0.05, unit:"",
+   e:"P-B = (159.7 × 7.87)/(2 × 55.85 × 5.3) = 1256.8/592.0 = 2.12 → > 2, 균열 발생, 비보호"},
+  {type:"sort", q:"금속을 P-B비에 따른 산화막 거동으로 분류하세요.",
+   bins:["P-B < 1 (다공성)","1 < P-B < 2 (보호성)","P-B > 2 (균열)"],
+   items:{"Mg":0,"Al":1,"Ti":1,"Zr":1,"Cu":1,"Ni":1,"Fe(Fe₂O₃)":2,"W":2},
+   e:"Mg 0.8 / Al 1.3, Ti 1.5, Zr 1.5, Cu 1.6, Ni 1.6 / Fe 2.1, W 3.3 (슬라이드 표)"},
+  {type:"mc", q:"고온 산화막(oxide scale)이 갖춰야 할 요건이 아닌 것은?", o:["높은 열역학적 안정성","낮은 상호확산(느린 성장속도)","높은 증기압","금속과의 좋은 밀착성"], a:2,
+   e:"요건: 열역학적 안정성 / 낮은 상호확산 / 낮은 증기압 / 균열 치유능력 / 좋은 밀착성 / 금속과 열기계적 호환성\n→ 실제로 Cr₂O₃, SiO₂, Al₂O₃가 가장 적합"},
+  {type:"mc", q:"Cr₂O₃ 형성 재료가 1000℃ 미만으로 제한되는 이유는?", o:["Cr₂O₃가 녹아서","휘발성 CrO₃가 형성되어서","P-B비가 1 미만이라","SiO로 분해되어서"], a:1,
+   e:"Cr₂O₃ → 1000℃ 이상에서 휘발성 CrO₃ / SiO₂ → 낮은 산소분압에서 휘발성 SiO로 분해\n최고온은 Al₂O₃ 형성 Ni·Co 초합금 + MCrAlY 코팅"},
+]},
+];
+
+/* ================= 서술 트레이닝 =================
+ k: 채점 키워드 [표시명, [인정 표현들...]] — 공백 무시, 소문자 비교
+*/
+const ESSAYS=[
+{t:"[기출 1번] Ti 및 Ti합금의 특성과 Ti-6Al-4V에 대해 상세히 작성하시오 (물성, 기계적 성질, 조직, 생체학 등)", min:15,
+ k:[["높은 비강도",["비강도","specificstrength"]],["우수한 내식성",["내식성","corrosionresist"]],["밀도 4.51 / 강의 60%",["4.51","60%"]],
+ ["α = HCP (저온)",["hcp","조밀육방"]],["β = BCC (고온)",["bcc","체심입방"]],["β-transus 882℃",["882"]],
+ ["α: 확산 1/100, 크리프↑",["100배","두자릿수","확산"]],["α: 이방성",["이방"]],
+ ["α-안정화 Al(O,N,C)",["α안정","알파안정","α-안정","α-stabil"]],["β-안정화 Mo, V",["β안정","베타안정","β-안정","β-stabil"]],["중성 Sn, Zr",["중성"]],
+ ["Al eq. < 9%",["aleq","알루미늄당량","al당량","9%","9wt"]],["Ti₃Al(α₂) 취화",["ti3al","ti₃al","α2","α₂"]],
+ ["TiO₂ 부동태막",["tio2","tio₂","부동태","산화막"]],["Ti-6Al-4V 50% 이상",["50%"]],["α+β 합금",["α+β","알파베타","alpha+beta"]],
+ ["1950년대 IIT",["1950","일리노이","illinois"]],["성공이유: 물성 균형·집중 시험",["균형","시험"]],
+ ["β-transus 995℃",["995"]],["약 400℃ 사용",["400"]],["YS/TS 수치 (800~1200 MPa)",["mpa"]],
+ ["bimodal / 등축 α + 변태 β",["bimodal","바이모달","등축"]],["Al=α, V=β 안정화 역할",["v는β","v:β","바나듐"]],
+ ["생체적합성·이온 용출 적음",["생체","의료","임플란트"]],["낮은 탄성계수(110 GPa)",["탄성","110","영률"]]],
+ m:"①비강도·내식성(4.51, 60%) ②α HCP/β BCC, 882℃, α의 5특성 ③합금원소 분류, Al eq.<9%, Ti₃Al ④TiO₂ 부동태막(P-B 1.5) ⑤α/near-α/α+β/β 분류 ⑥Ti-6Al-4V: >50%, 1950s IIT, 성공이유 2개, Tβ 995℃, YS 800–1100/TS 900–1200 MPa, El 13–16%, E 110–140 GPa, ~400℃, bimodal 조직, 생체적합(이온 용출↓, 저탄성) ⑦고찰: 왜 α+β인가, Ti 내식성을 2번(P-B 1.5)과 연결"},
+{t:"[기출 2번] 산화 및 부식에 대해 서술하시오 (9.1~9.4)", min:15,
+ k:[["산화 = 대기 O₂ 반응",["산소","o2","o₂"]],["건식 부식 (dry corrosion)",["건식","drycorrosion"]],["부식 = 수용액 전기화학",["수용액","전해질"]],["전기화학적",["전기화학"]],
+ ["깁스 자유에너지 / 자발성",["깁스","gibbs","δg","자발"]],["E>0 안정 재료",["안정"]],["E<0 산화되기 쉬움",["산화되기쉬","oxidizable"]],
+ ["생성에너지 예 (Ti −848, Au +80 등)",["848","+80","1045","1182"]],["M → Mⁿ⁺ + ne⁻",["ne-","ne⁻","이온화"]],["½O₂ + 2e⁻ → O²⁻",["2e","o2-","o²⁻"]],["M₂Oₙ 생성",["m2on","m₂oₙ"]],
+ ["양이온 외방확산 → 바깥 성장",["외방","바깥"]],["산소 내방확산 → 안쪽 성장",["내방","안쪽"]],["마커",["마커","marker"]],
+ ["Pilling–Bedworth 비",["p-b","pb비","pilling","필링"]],["부피비 정의 (산화물/금속)",["부피"]],["n(금속 원자 수)",["n·","n*","원자수","원자 수"]],
+ ["P-B<1 다공성 (Mg)",["다공","porous"]],["1<P-B<2 보호성 (Al, Ti)",["보호성","protective"]],["P-B>2 균열 (Fe, W)",["균열","crack","박리"]],
+ ["P-B 한계 / Cr₂O₃ 반례",["한계","cr2o3","cr₂o₃"]],["산화막 요건 (밀착성·증기압 등)",["밀착","증기압"]]],
+ m:"①9.1 정의(산화=건식, 부식=수용액 전기화학, 사진 3예) ②9.2 ΔG 부호와 자발성, 생성에너지 예(Be −1182, Al −1045, Ti −848, Fe −508, Au +80), 대부분 금속이 광석으로 존재 ③9.3 2단계 반응식, 외방/내방 성장과 마커, 막=확산 통로 ④9.4 P-B 식 유도(부피=M/ρ, n), 3구간+예시+계산 ⑤고찰: P-B 한계, Cr₂O₃ 반례, 산화막 요건 6가지, Ti 사례로 열역학과 동역학 연결"},
+{t:"Ti가 산화물 생성에너지가 매우 음수(−848 kJ/mol O₂)임에도 내식성이 우수한 이유를 산화 이론으로 설명하시오", min:7,
+ k:[["−848 → 열역학적으로 산화 쉬움",["848","자발"]],["산소 친화력",["친화"]],["즉시 얇고 치밀한 TiO₂",["치밀","tio2","tio₂"]],["P-B ≈ 1.5",["1.5","1.47"]],["1~2 보호성",["보호성","1~2","1과2"]],
+ ["확산 지배로 속도 감소",["확산"]],["재부동태화 / 자기치유",["재부동태","치유","즉시형성"]],["α가 β보다 안정",["α가β","알파가"]],["열역학 ≠ 속도 (동역학)",["속도","동역학","kinetic"]]],
+ m:"열역학(ΔG 매우 음 → 자발적 산화) → 즉시 치밀한 TiO₂ → P-B 1.5로 연속·밀착 → 이후 산화는 막을 통한 확산 지배로 극히 느림 → 손상돼도 즉시 재형성 → '산화되기 쉬워서 부식에 강한' 역설. 열역학은 가능성, 보호성은 산화막 성질이 결정."},
+{t:"Ti 합금을 α, near-α, α+β, 준안정 β로 분류하고 각각의 특징·대표 합금·용도를 비교하시오", min:10,
+ k:[["분류 기준: β-transus / 안정화 원소",["transus","안정화"]],["α: cp-Ti, 산소 함량 등급",["cp","산소"]],["α: 화학·프로세스 산업, 내식·성형",["화학","프로세스"]],
+ ["near-α: 고온 500~550℃",["550","500"]],["near-α: 크리프 + 강도",["크리프"]],["Ti-8-1-1 응력부식",["8-1-1","응력부식"]],["Ti-6-2-4-2-S, Si 전위 석출",["6-2-4-2","전위","실리콘","si첨가","si가"]],
+ ["α+β: Ti-6Al-4V",["6al-4v","6-4"]],["β: 1400 MPa",["1400"]],["β 대표: 10-2-3, 15-3, 21S, LCB, SP700",["10-2-3","15-3","21s","lcb","sp700","sp 700"]],["β 한계: 비중·용접성·내산화·복잡조직",["비중","용접"]]],
+ m:"기준(β-transus 영향, 원소) → α(cp-Ti 산소량, 내식·성형, 화학공업) → near-α(고온 500~550℃, Ti-8-1-1 응력부식→Al 6%, Ti-6-2-4-2-S: Si가 전위에 석출해 climb 억제) → α+β(Ti-6Al-4V) → 준안정 β(1400 MPa, 10-2-3/Beta C 강도·인성, 15-3 박판, 21S 내산화 박판 MMC 기지, LCB 저가 자동차, Beta-CEZ 가스터빈, SP700 초소성 / 한계: 비중↑, 용접성 보통, 내산화↓, 복잡조직)"},
+{t:"Pilling–Bedworth 비를 정의·유도하고, 3가지 거동과 그 한계를 논하시오", min:8,
+ k:[["V산화물 / V금속",["부피"]],["부피 = 질량/밀도",["밀도"]],["n 의미",["원자수","원자 수","n은","n:"]],["<1 다공성 (Mg 0.8)",["다공","0.8"]],
+ ["1~2 보호성 (Al 1.3, Ti 1.5)",["보호성","1.3"]],[">2 균열·박리 (Fe 2.1, W 3.3)",["균열","3.3"]],["계산 예",["="]],["한계: 부피만 고려",["한계","부피만"]],["Cr₂O₃ 반례",["cr2o3","cr₂o₃","크롬"]],["산화막 요건",["증기압","치유","열역학적안정"]]],
+ m:"P-B = V_ox/V_M = M_ox·ρ_M/(n·M_M·ρ_ox) → <1 불연속·다공(Mg 0.8) / 1~2 치밀 보호(Al 1.3, Ti 1.5, Zr, Ni, Cu, Si) / >2 압축응력 과다 → 균열·박리(Fe 2.1, W 3.3) → 계산 예 Al 1.28 → 한계: 부피만 고려, Cr₂O₃(2.1)은 실제 보호성 → 요건 6가지"},
+];
+
+/* ================= 추가 문제 (시험 범위: Ti PDF + 산화 9.1~9.4) ================= */
+const EXTRA={
+s1:[
+  {type:"mc", q:"고온에서 안정한 β-Ti의 결정구조와 격자상수는?", o:["HCP, a=0.295 nm","BCC, a=0.332 nm","FCC, a=0.352 nm","BCC, a=0.468 nm"], a:1,
+   e:"β(bcc): a = 0.332 nm (882℃ 이상에서 안정)\nα(hcp): a = 0.295 nm, c = 0.468 nm"},
+  {type:"mc", q:"Ti의 비강도는 저탄소강과 알루미늄에 비해 대략?", o:["저탄소강의 0.5배, Al의 1배","저탄소강의 약 2배, Al의 약 3배","저탄소강의 약 5배, Al의 약 10배","거의 같다"], a:1,
+   e:"비강도: 저탄소강의 약 2배, 알루미늄의 약 3배. 밀도는 강의 약 60%."},
+  {type:"mc", q:"Ti의 열팽창계수를 바르게 비교한 것은?", o:["스테인리스의 약 2배","스테인리스의 약 1/2, 알루미늄의 약 1/3","알루미늄과 같다","강의 3배"], a:1,
+   e:"열팽창계수가 낮음: SUS의 약 1/2, Al의 약 1/3 → 치수 안정성"},
+  {type:"mc", q:"Ti의 영률(탄성계수)은 저탄소강·스테인리스에 비해?", o:["약 2배 크다","약 1/2 수준 → 유연, 스프링 특성","같다","10배 작다"], a:1,
+   e:"영률이 강·SUS의 약 절반 → 휘어지기 쉽고 스프링 특성. 생체용에서는 뼈와의 차이를 줄이는 장점."},
+  {type:"ox", q:"갈바닉 서열에서 Ti는 흑연·금·백금에 가까운 귀(noble)한 쪽에 위치한다.", a:true,
+   e:"Ti는 갈바닉 서열에서 귀한 쪽 → 부식 측면에서 안정"},
+  {type:"ox", q:"합금의 물성은 α와 β의 배열, 부피분율, 각 상의 개별 성질로 결정된다.", a:true,
+   e:"그래서 α/β 안정화 원소와 열처리로 상분율과 조직을 조절해 물성을 설계함"},
+  {type:"mc", q:"α상이 β상보다 크리프 저항이 큰 근본 이유는?", o:["밀도가 더 낮아서","확산속도가 최소 100배 낮아서","슬립계가 더 많아서","자성이 있어서"], a:1,
+   e:"크리프는 확산 지배 현상 → α의 느린 확산(두 자릿수 낮음)이 크리프·산화 저항↑의 원인"},
+  {type:"mc", q:"HCP α-Ti의 슬립면으로 해당하지 않는 것은?", o:["basal {0001}","prism {10-10}","pyramidal {10-11}","{111} 팔면체면"], a:3,
+   e:"{111}은 FCC의 슬립면. HCP α-Ti: basal, prism, pyramidal / 방향 <11-20>"},
+],
+s2:[
+  {type:"mc", q:"β-안정화 원소 중 '공석(eutectoid)형'에 해당하는 것은?", o:["Mo","V","Fe","Nb"], a:2,
+   e:"β-동형: Mo, V, Ta, Nb / β-공석: Fe, Mn, Cr, Co, Ni, Cu, Si, H"},
+  {type:"mc", q:"β-안정화 원소의 효과는?", o:["β-transus 상승","β 영역을 저온 쪽으로 확장(β-transus 하강)","효과 없음","α 영역 확장"], a:1,
+   e:"β-안정화 → β상이 더 낮은 온도까지 안정 → β-transus 하강"},
+  {type:"mc", q:"Sn과 Zr의 분류는?", o:["α-안정화","β-동형","중성(neutral)","β-공석"], a:2,
+   e:"Sn, Zr = 중성 원소 (β-transus에 거의 영향 없음). Al eq. 식에는 Sn/3, Zr/6으로 기여"},
+  {type:"ox", q:"산소는 침입형 원소로, Ti에서 강도를 높이고 연성을 낮춘다.", a:true,
+   e:"cp-Ti 등급이 산소 함량으로 구분되는 이유. Al eq.에서도 10배 가중치(10·O)."},
+  {type:"sort", q:"Ti-6Al-4V와 관련된 원소를 분류하세요.",
+   bins:["α-안정화","β-안정화","중성"],
+   items:{"Al":0,"O":0,"N":0,"V":1,"Mo":1,"Fe":1,"Sn":2,"Zr":2},
+   e:"α: Al, O, N, C / β: V, Mo(동형), Fe(공석) / 중성: Sn, Zr"},
+  {type:"mc", q:"Ti 합금 물성을 결정하는 두 가지 큰 요인은?", o:["가격과 색상","화학조성과 미세조직","밀도와 자성","결정립 색과 표면 거칠기"], a:1,
+   e:"화학조성(α/β 분율과 각 상의 성질) + 미세조직(배열·형태)"},
+],
+s3:[
+  {type:"calc", q:"Ti-6Al-4V(산소 0.2 wt.%)의 Al 당량은? (±0.05)", a:6+10*0.2, tol:0.05, unit:"wt.%",
+   e:"6 + 0 + 0 + 10×0.2 = 8.0 wt.% (V는 Al eq.에 들어가지 않음)"},
+  {type:"calc", q:"Ti-8Al-1Mo-1V (산소 0.1 wt.%)의 Al 당량은? (±0.05)", a:8+1, tol:0.05, unit:"wt.%",
+   e:"8 + 10×0.1 = 9.0 wt.% → 한계(9%)에 걸림 → Ti-8-1-1의 응력부식 문제와 연결"},
+  {type:"calc", q:"Ti-5Al-6Sn-3Zr (산소 0.1 wt.%)의 Al 당량은? (±0.05)", a:5+2+0.5+1, tol:0.05, unit:"wt.%",
+   e:"5 + 6/3 + 3/6 + 10×0.1 = 5 + 2 + 0.5 + 1 = 8.5 wt.%"},
+  {type:"mc", q:"Al eq. 식에서 산소의 가중치가 10으로 큰 의미는?", o:["산소는 영향이 거의 없다","소량의 산소도 Al 10배만큼 α 안정화·취화에 기여","산소는 β 안정화 원소","산소는 측정이 어렵다"], a:1,
+   e:"산소 0.1%만으로 Al eq. +1% → 산소 관리가 중요"},
+  {type:"ox", q:"티타늄 알루미나이드(Ti₃Al, TiAl)는 Al 6% 제한을 의도적으로 넘어선 재료이다.", a:true,
+   e:"α₂(Ti₃Al), γ(TiAl) 기반 금속간화합물 → 고온·경량 재료"},
+],
+s4:[
+  {type:"mc", q:"Ti-6Al-4V의 항복강도 범위(Tab 1.5)는?", o:["300~400 MPa","800~1100 MPa","1400~1600 MPa","100~200 MPa"], a:1,
+   e:"YS 800–1100 MPa, TS 900–1200 MPa, 연신 13–16%"},
+  {type:"mc", q:"Ti-6Al-4V의 탄성계수(Tab 1.5)는?", o:["45 GPa","110~140 GPa","200 GPa","70 GPa"], a:1,
+   e:"E = 110–140 GPa (강 약 200 GPa의 절반 수준)"},
+  {type:"mc", q:"Ti-6Al-4V의 경도 범위는?", o:["100~150 HV","300~400 HV","600~700 HV","50 HV"], a:1,
+   e:"경도 300–400 HV, KIc 33–110 MPa√m"},
+  {type:"calc", q:"Ti-6Al-4V의 연신율 범위 하한은 몇 %? (Tab 1.5: ○○~16%)", a:13, tol:0, unit:"%",
+   e:"연신율 13–16%"},
+  {type:"mc", q:"Ti-6Al-4V의 가장 큰 사용처는?", o:["화학 플랜트","항공우주","자동차 배기계","전자부품"], a:1,
+   e:"항공우주 → 철저히 시험된 신뢰성이 강점. 그 외 의료(생체적합성)"},
+  {type:"mc", q:"Ti 합금 물성 개선 3가지 경로(Fig 1.17)가 아닌 것은?", o:["합금화(조성)","공정(미세조직): TMT, HIP 등","복합재(MMC): SiC 섬유강화","도금으로 밀도 증가"], a:3,
+   e:"합금화 / 공정(가공열처리, 결정립, 급속응고, HIP) / 복합재(MMC)"},
+  {type:"mc", q:"Ti-6Al-4V의 피로강도가 높은 순서로 옳은 것은?", o:["주조 > 분말 > 단조 > TMT","TMT > 단조(wrought) > 분말 > 주조","분말 > 주조 > TMT","모두 같다"], a:1,
+   e:"가공열처리(TMT)재 > wrought > 분말야금 > 주조 (Fig 1.26)"},
+  {type:"ox", q:"Ti-6Al-4V는 생체적합성 때문에 의료용으로도 사용된다.", a:true,
+   e:"TiO₂ 부동태막 즉시 형성 → 금속이온 용출 적음, 인체 친화(Friendly to humans), 낮은 탄성계수"},
+  {type:"mc", q:"준안정 β 합금 중 '저가(low-cost)'로 자동차용을 겨냥한 것은?", o:["TIMETAL LCB","TIMETAL 21S","Beta-CEZ","SP 700"], a:0,
+   e:"LCB = Low Cost Beta. 21S: 내산화 박판, 15-3: 상온 박판, Beta-CEZ: 프랑스 가스터빈, SP 700: 일본 초소성"},
+  {type:"mc", q:"Bimodal 조직에서 1차 α 결정립이 주로 담당하는 성질은?", o:["강도","연성·인성","자성","밀도"], a:1,
+   e:"1차 α → 연성·인성 / 변태 β 영역 → 강도. 상분율 조절로 균형"},
+  {type:"calc", q:"알려진 Ti 합금 100여 종 중 상용 합금 수의 상한은? (20~○○종)", a:30, tol:0, unit:"종",
+   e:"100종 이상 중 20~30종이 상용. Ti-6Al-4V >50%, cp-Ti 20~30%"},
+],
+s5:[
+  {type:"mc", q:"슬라이드 9.1의 '콘크리트 속 철근' 사진에서 콘크리트가 깨지는 이유는?", o:["철근이 녹아서","철근이 녹슬며 부피가 팽창해서","콘크리트가 산화되어서","온도가 높아서"], a:1,
+   e:"틈으로 수분·공기 침투 → 철근 부식 → 녹의 부피 팽창 → 콘크리트 파괴"},
+  {type:"mc", q:"9.1 사진 중 '전해질 수용액 + 공기에 동시 노출'된 사례는?", o:["구리 배관","선박","금반지","테플론 팬"], a:1,
+   e:"선박: 바닷물(전해질)과 공기에 동시 노출 → 심한 녹"},
+  {type:"ox", q:"대부분의 금속은 산화물 생성에너지가 음수라서 자연에서 산화물(광석) 상태로 존재한다.", a:true,
+   e:"교수님 설명: 산화되며 에너지를 방출해 더 안정해짐 → 광석 형태"},
+  {type:"mc", q:"이미 산화된 세라믹(SiO₂, Al₂O₃, MgO)의 산화 경향은?", o:["매우 쉽게 산화","더 이상 산화되지 않는 안정 물질(E>0 쪽)","물에 녹는다","Ti보다 산화가 쉽다"], a:1,
+   e:"이미 산화된 세라믹·테플론(PTFE)·Au 등은 안정 영역"},
+  {type:"mc", q:"대부분 고분자와 나무의 산화물 생성 에너지는 대략?", o:["+400","약 −400 (산화 가능)","−1182","0"], a:1,
+   e:"그래프상 나무·고분자 ≈ −400 → 산화(연소) 가능. 알칼리 할라이드는 +400~+1400으로 안정"},
+  {type:"mc", q:"다음 중 생성에너지 값 연결이 틀린 것은? (kJ/mol O₂)", o:["Mg −1162","Al −1045","Fe −508","Cu −848"], a:3,
+   e:"Cu −254. −848은 Ti(TiO)"},
+  {type:"mc", q:"산화 반응의 자발성을 결정하는 열역학 양은?", o:["엔탈피만","깁스 자유에너지 변화(ΔG)","밀도","전기전도도"], a:1,
+   e:"ΔG < 0 → 자발적 산화 / ΔG > 0 → 안정(외부 에너지 필요)"},
+  {type:"sort", q:"재료를 산화 경향으로 분류하세요.",
+   bins:["E < 0 (산화되기 쉬움)","E > 0 (안정)"],
+   items:{"Al":0,"Ti":0,"Fe":0,"Mg":0,"Au":1,"SiO₂":1,"Al₂O₃":1,"PTFE":1},
+   e:"금속 대부분은 음수. Au(+80), 이미 산화된 세라믹, 테플론은 안정"},
+],
+s6:[
+  {type:"mc", q:"O²⁻가 산화막을 통해 안쪽으로 확산하는 경우의 특징은?", o:["산화물/공기 계면에서 성장, 마커가 묻힘","금속/산화물 계면에서 안쪽으로 성장, 마커가 표면에 남음","산화막이 생기지 않음","산화막이 녹음"], a:1,
+   e:"음이온 내방확산 → 금속/산화물 계면 성장 → markers remain on the surface"},
+  {type:"mc", q:"마커(marker)가 산화막 안으로 묻히는(penetration) 경우 확산하는 것은?", o:["O²⁻ 내방","금속 양이온 Mⁿ⁺ 외방","H₂O","전자만"], a:1,
+   e:"양이온이 바깥으로 나가 공기 쪽 계면에서 산화물이 생김 → 원래 표면의 마커가 막 속에 묻힘"},
+  {type:"mc", q:"P-B 식에서 n의 의미는?", o:["산화수","산화물 1분자당 금속 원자 수","산소 원자 수","몰 부피"], a:1,
+   e:"P-B = M_ox·ρ_M / (n·M_M·ρ_ox). Al₂O₃·Fe₂O₃ → n=2, MgO·TiO₂ → n=1"},
+  {type:"calc", q:"Ni의 P-B비를 계산하세요.\nNiO: M=74.7, ρ=6.9 / Ni: M=58.7, ρ=8.9 (±0.05)", a:74.7*8.9/(58.7*6.9), tol:0.05, unit:"",
+   e:"(74.7×8.9)/(1×58.7×6.9) = 664.8/405.0 = 1.64 → 보호성 (표: 1.6)"},
+  {type:"calc", q:"Zr의 P-B비를 계산하세요.\nZrO₂: M=123.2, ρ=5.6 / Zr: M=91.2, ρ=6.5 (±0.05)", a:123.2*6.5/(91.2*5.6), tol:0.05, unit:"",
+   e:"(123.2×6.5)/(91.2×5.6) = 800.8/510.7 = 1.57 → 보호성 (표: 1.5)"},
+  {type:"mc", q:"표에서 P-B비가 가장 커서(3.3) 균열이 우려되는 금속은?", o:["Fe","W","Cr","U"], a:1,
+   e:"W→WO₃ 3.3. 교수님: '텅스텐은 3.3 → 산화되면 크래킹 발생 가능'"},
+  {type:"mc", q:"P-B비가 1과 2 사이인 산화막이 보호적인 이유는?", o:["산화물이 휘발해서","산화물이 금속 표면을 연속·치밀하게 덮고 균열이 적어서","산화물이 전기를 잘 통해서","산화물 밀도가 0이라서"], a:1,
+   e:"<1: 부피 부족 → 끊어진 다공성 막 / >2: 부피 과잉 → 압축응력 → 균열 / 1~2: 치밀·연속 → 부동태처럼 보호"},
+  {type:"ox", q:"Cr₂O₃는 표에서 P-B≈2.1이지만 실제로는 대표적인 보호 산화막이다. 즉 P-B비만으로 보호성을 완벽히 판단할 수 없다.", a:true,
+   e:"P-B는 1차 판단 기준. 실제 보호성은 요건 6가지(안정성, 낮은 확산, 낮은 증기압, 균열 치유, 밀착성, 열기계적 호환성)"},
+  {type:"mc", q:"SiO₂ 보호막의 한계는?", o:["1000℃ 이상에서 CrO₃ 형성","낮은 산소분압에서 휘발성 SiO로 분해","P-B<1","전기 전도성"], a:1,
+   e:"SiO₂ → 낮은 p(O₂)에서 휘발성 SiO / Cr₂O₃ → 1000℃ 이상 휘발성 CrO₃"},
+  {type:"mc", q:"가장 높은 온도에서 쓰이는 보호 산화막과 재료 조합은?", o:["Cr₂O₃ — 스테인리스","Al₂O₃ — Ni·Co 초합금 + MCrAlY 코팅","SiO₂ — 주철","TiO₂ — cp-Ti"], a:1,
+   e:"Al₂O₃ 형성 초합금 및 MCrAlY(M = Ni, Co, Ni+Co) 코팅"},
+  {type:"sort", q:"산화막 성장 방식과 특징을 짝지으세요.",
+   bins:["양이온 외방확산","음이온(O²⁻) 내방확산"],
+   items:{"산화물/공기 계면 성장":0,"마커가 막 속에 묻힘":0,"금속/산화물 계면 성장":1,"마커가 표면에 남음":1},
+   e:"9.3 그림 (a) 양이온 외방 / (b) 음이온 내방"},
+]};
+STAGES.forEach(s=>{(EXTRA[s.id]||[]).forEach(q=>s.qs.push(q))});
+
+/* ================= 추가 서술형 ================= */
+ESSAYS.push(
+{t:"Ti 합금원소를 β-transus에 미치는 영향에 따라 분류하고, 각 군의 효과와 예를 들어 설명하시오", min:7,
+ k:[["β-transus 기준 분류",["transus","변태온도"]],["중성: Sn, Zr",["중성"]],["α-안정화: Al, O, N, C",["α안정","α-안정","알파안정"]],["α 영역 고온 확장 (Tβ↑)",["고온","상승"]],
+  ["β-동형: Mo, V, Ta, Nb",["동형","isomorph"]],["β-공석: Fe, Mn, Cr…",["공석","eutectoid"]],["β 영역 저온 확장 (Tβ↓)",["저온","하강"]],["O = 침입형, 강도↑ 연성↓",["침입"]],["Ti-6Al-4V: Al=α, V=β → α+β",["6al-4v","α+β"]]],
+ m:"기준(β-transus 882℃에 대한 영향) → 중성 Sn·Zr(거의 영향 없음, Al eq.에 1/3·1/6 기여) → α-안정화 Al·O·N·C(α 영역 고온 확장, Tβ↑; O는 침입형 → 강도↑ 연성↓, cp-Ti 등급 기준) → β-안정화 ① 동형 Mo·V·Ta·Nb(β 영역 저온 확장) ② 공석 Fe·Mn·Cr·Co·Ni·Cu·Si·H(공석반응) → 적용: Ti-6Al-4V = Al(α)+V(β) → 상온 α+β 2상"},
+{t:"Ti-6Al-4V의 미세조직(bimodal)과 기계적 성질의 관계를 설명하시오", min:7,
+ k:[["α+β 2상",["α+β","2상","이상"]],["Al α / V β 안정화",["al은α","al:α","v는β","v:β","바나듐"]],["bimodal",["bimodal","바이모달"]],["등축 1차 α",["등축","1차α","1차 α"]],["변태 β",["변태"]],
+  ["1차 α → 연성·인성",["연성","인성"]],["β 영역 → 강도",["강도"]],["열처리로 상분율 조절",["열처리","분율"]],["피로저항",["피로"]],["TMT 피로↑",["tmt","가공열처리"]],["수치(YS 800~1100 등)",["mpa"]]],
+ m:"Al(α)+V(β) → 상온 α+β 2상 → 대표 조직 bimodal = 등축 1차 α + 변태 β → 1차 α: 연성·인성 / β 영역: 강도 → 열처리로 분율 조절해 강도·인성·피로저항 동시 최적화 → TMT재 피로강도 최상(Fig 1.26), SiC MMC로 강도↑ → 결과 수치 YS 800–1100, TS 900–1200 MPa, El 13–16%, KIc 33–110"},
+{t:"Ti-6Al-4V가 생체재료(임플란트)로 쓰이는 이유를 재료학적으로 설명하시오", min:6,
+ k:[["TiO₂ 부동태막 즉시 형성",["tio2","tio₂","부동태"]],["금속이온 용출 적음",["용출","이온"]],["인체 친화 / 생체적합성",["생체","친화"]],["높은 비강도 (가벼움)",["비강도","가볍"]],
+  ["낮은 탄성계수 110 GPa",["탄성","110","영률"]],["유연·스프링 특성",["유연","스프링"]],["내식성 (체액)",["내식","체액"]],["P-B 1.5 보호막",["1.5","보호성"]]],
+ m:"① 내식성: 산소 친화력 → 치밀한 TiO₂ 부동태막 즉시 형성(P-B 1.5) → 체액 중 금속이온 용출 거의 없음 → 인체 친화(Friendly to humans) ② 비강도: 밀도 4.51, 강의 60% → 가벼운 임플란트 ③ 탄성계수 110–140 GPa로 강·SUS의 약 절반 → 유연(스프링 특성), 체적비열 낮아 차갑지 않음 ④ 충분한 강도(YS 800–1100)·피로강도·인성"},
+{t:"α상과 β상의 차이를 결정구조와 물성 측면에서 비교하시오", min:6,
+ k:[["α = HCP 저온",["hcp","조밀육방"]],["β = BCC 고온",["bcc","체심"]],["882℃",["882"]],["격자상수",["0.295","0.332","0.468"]],["슬립계 basal/prism/pyramidal",["basal","prism","pyramid","슬립"]],
+  ["α 소성변형 저항↑",["변형저항","소성변형"]],["α 연성↓",["연성"]],["이방성",["이방"]],["확산 100배 낮음",["100","확산"]],["크리프 저항↑",["크리프"]]],
+ m:"구조: α HCP(a 0.295, c 0.468 nm, 저온) / β BCC(a 0.332 nm, 고온), 변태 882±2℃ → HCP 슬립: basal {0001}, prism {10-10}, pyramidal {10-11}, <11-20> → α의 5특성: 소성변형 저항↑, 연성↓, 이방성, 확산 최소 100배↓, 크리프 저항↑ → 합금 물성 = 두 상의 배열·분율·성질"},
+{t:"Near-α 합금의 특징을 설명하고, Ti-8-1-1에서 Ti-6-2-4-2-S로의 발전 과정을 논하시오", min:6,
+ k:[["α 크리프 + α+β 강도",["크리프"]],["고온용 500~550℃",["500","550"]],["Ti-8-1-1 최초 고온 합금",["8-1-1"]],["높은 Al → 응력부식",["응력부식"]],["Al ≤ 6%",["6%"]],
+  ["Ti-6-2-4-2",["6-2-4-2"]],["Si ~0.1% (RMI, 1970s)",["si","실리콘","rmi"]],["Si 전위 석출 → climb 억제",["전위","climb","상승"]],["Si 최대 0.5%",["0.5"]]],
+ m:"Near-α = α의 우수한 크리프 + α+β의 고강도 → 고온 합금, 상한 500~550℃ → Ti-8-1-1(최초 고온용): 높은 Al → 응력부식 → 상용 Al 최대 6% → Ti-6-2-4-2(Timet) → 1970년대 RMI: Si ~0.1% 첨가 시 크리프 크게 향상 → Ti-6-2-4-2-S: Si가 고온에서 전위에 석출 → climb 억제 → 이후 고온 Ti 합금 Si 최대 0.5%"},
+{t:"준안정 β 합금의 장점과 한계를 대표 합금 예와 함께 설명하시오", min:6,
+ k:[["1400 MPa 이상",["1400"]],["고강도+고인성 동시",["인성"]],["10-2-3 / Beta C",["10-2-3","betac","beta c"]],["15-3 박판",["15-3","박판"]],["21S 내산화·MMC",["21s"]],["LCB 저가·자동차",["lcb","자동차"]],
+  ["Beta-CEZ / SP700",["cez","sp700","sp 700","초소성"]],["한계: 비중↑",["비중"]],["한계: 용접성",["용접"]],["한계: 산화 거동 나쁨",["산화거동","내산화","산화저항","산화가"]],["한계: 복잡한 조직",["복잡"]]],
+ m:"장점: 1400 MPa 이상 경화, 복잡한 조직으로 고강도+고인성 동시 최적화(10-2-3, Beta C) → 대표: 15-3(상온 박판), 21S(내산화 박판, 장섬유 MMC 기지), LCB(저가, 자동차), Beta-CEZ(프랑스, 가스터빈), SP700(일본, bimodal → 700℃ 초소성) → 한계 4가지: 높은 비중, 보통 용접성, 나쁜 산화 거동, 복잡한 미세조직"},
+{t:"Ti의 일반적 특성(밀도·비강도·열팽창·탄성계수·내식성)을 다른 금속과 비교하여 설명하시오", min:5,
+ k:[["밀도 4.51",["4.51"]],["강의 60%",["60%"]],["비강도 강 2배·Al 3배",["2배","3배"]],["열팽창 SUS 1/2, Al 1/3",["열팽창"]],["영률 강의 1/2 (스프링)",["영률","탄성","스프링"]],
+  ["해수·염수 내식성",["해수","염수","내식"]],["갈바닉 서열 귀",["갈바닉","귀"]],["인체 친화",["인체","생체"]],["발색·광촉매",["발색","광촉매","색"]]],
+ m:"2대 장점 비강도+내식성 → 밀도 4.51(저탄소강 7.85·SUS의 약 60%), 비강도 강의 2배·Al의 3배 → 열팽창 SUS 1/2, Al 1/3 → 영률 강·SUS 1/2(유연, 스프링) → 해수·염수 내식성, 갈바닉 서열 귀한 쪽 → 인체 친화(부동태막, 이온 용출↓) → 산화막 제어로 발색, 광촉매"},
+{t:"산화와 부식을 정의하고 차이를 실제 사례(슬라이드 사진)를 들어 설명하시오", min:5,
+ k:[["열화(deterioration)",["열화","deterior"]],["환경과의 화학적 상호작용",["상호작용","환경"]],["산화 = 대기 O₂",["산소","o2","o₂"]],["건식 부식",["건식","dry"]],["부식 = 수용액",["수용액","전해질"]],["전기화학적",["전기화학"]],
+  ["구리 배관",["구리","배관"]],["콘크리트 철근 부피팽창",["철근","콘크리트","팽창"]],["선박·해수",["선박","해수","바닷물"]]],
+ m:"공통: 환경과의 화학적 상호작용에 의한 재료 열화 → 산화: 대기 중 산소와 반응 = 건식 부식 / 부식: 물·습기·해수 등 수용액에서의 전기화학적 과정 → 사례: ① 구리 배관 내부 손상(흐르는 물과 지속 반응) ② 콘크리트 속 철근(수분·공기 침투 → 녹의 부피 팽창 → 콘크리트 파괴) ③ 선박(해수+공기 동시 노출 → 심한 녹)"},
+{t:"산화물 생성에너지를 이용해 재료의 산화 경향을 판단하는 방법을 설명하고 예를 드시오", min:6,
+ k:[["M + O₂ ⇄ 산화물",["산화물"]],["ΔG / 깁스",["깁스","gibbs","δg"]],["낮은 에너지로 가려는 경향",["안정"]],["E<0 자발 산화",["자발","음수","e<0"]],["E>0 안정",["양수","e>0"]],
+  ["Be −1182, Al −1045",["1182","1045"]],["Ti −848",["848"]],["Fe −508, Cu −254",["508","254"]],["Au +80",["+80","80"]],["광석으로 존재",["광석"]],["세라믹·PTFE 안정",["세라믹","테플론","ptfe"]]],
+ m:"M + O₂ ⇄ 산화물 → 물질은 에너지가 낮은 쪽으로 가려 함 → ΔG(생성에너지) 부호로 자발성 판단: E<0 산화되기 쉬움(에너지 방출), E>0 안정(외부 에너지 필요) → 273 K 예: Be −1182, Mg −1162, Al −1045, Ti −848(공기 노출 즉시 산화막), Fe −508, Cu −254, Ag −5, Au +80(순금속으로 존재) → 대부분 금속은 음수 → 광석 상태 / 이미 산화된 세라믹·PTFE는 안정 → 단, 열역학은 가능성만, 보호성은 산화막 성질(9.4)"},
+{t:"산화의 미세기구(9.3)를 반응식과 산화막 성장 방식(마커)으로 설명하시오", min:6,
+ k:[["M → Mⁿ⁺ + ne⁻",["ne-","ne⁻","이온화"]],["½O₂ + 2e⁻ → O²⁻",["2e","o2-","o²⁻"]],["2Mⁿ⁺ + nO²⁻ → M₂Oₙ",["m2on","m₂oₙ"]],["전자 이동",["전자"]],
+  ["양이온 외방확산",["외방","바깥"]],["산화물/공기 계면 성장",["공기"]],["음이온 내방확산",["내방","안쪽"]],["금속/산화물 계면 성장",["계면"]],["마커 위치",["마커","marker"]],["두께 증가하는 산화층",["두께"]]],
+ m:"2단계: 금속 이온화 M → Mⁿ⁺ + ne⁻ / 산소 전자 흡수 ½O₂ + 2e⁻ → O²⁻ / 결합 2Mⁿ⁺ + nO²⁻ → M₂Oₙ → 산화막 생성 후 막을 통한 확산으로 성장: ⓐ 양이온 외방확산 → 산화물/공기 계면 성장 → 마커가 막 속에 묻힘 ⓑ O²⁻ 내방확산 → 금속/산화물 계면 성장 → 마커가 표면에 남음 → 결과: 두께가 증가하며 재료를 덮는 산화층"},
+{t:"고온 보호 산화막의 요건 6가지를 쓰고, Cr₂O₃·SiO₂·Al₂O₃의 특징과 한계를 설명하시오", min:6,
+ k:[["열역학적 안정성",["열역학"]],["낮은 상호확산(느린 성장)",["확산","성장"]],["낮은 증기압",["증기압"]],["균열 치유",["치유"]],["밀착성",["밀착"]],["열기계적 호환성",["열기계","호환"]],
+  ["Cr₂O₃ <1000℃ (CrO₃)",["cro3","cro₃","1000"]],["SiO₂ → 휘발성 SiO",["sio"]],["Al₂O₃ 초합금",["초합금","al2o3","al₂o₃"]],["MCrAlY 코팅",["mcraly"]]],
+ m:"요건: ① 사용 환경에서 높은 열역학적 안정성 ② 산화막 형성 원소의 낮은 상호확산(느린 성장) ③ 낮은 증기압 ④ 균열 치유 능력 ⑤ 좋은 밀착성 ⑥ 열기계적 호환성 → 적합: Cr₂O₃(1000℃ 이상 휘발성 CrO₃로 제한), SiO₂(낮은 p(O₂)에서 휘발성 SiO), Al₂O₃(최고온, Ni·Co 초합금 + MCrAlY 코팅) → P-B만으로는 부족(Cr₂O₃ 2.1 반례)"},
+{t:"Al 당량(Al eq.)의 정의와 의미를 설명하고, 계산 예를 들어 합금 설계에 미치는 영향을 논하시오", min:6,
+ k:[["식 Al + Sn/3 + Zr/6 + 10·O",["sn/3","zr/6","10o","10·o","10×o"]],["9 wt% 미만",["9%","9wt"]],["Ti₃Al(α₂) 석출",["ti3al","ti₃al","α₂","α2"]],["취화",["취화","취성"]],["Al↑ 크리프·산화저항↑",["크리프"]],
+  ["연성↓",["연성"]],["Al 최대 6%",["6%"]],["계산 예",["="]],["알루미나이드 α₂·γ",["알루미나이드","tial","γ"]]],
+ m:"Al = α 안정화 → 크리프·산화 저항↑ / 연성·가공성↓ → Al eq. = Al + Sn/3 + Zr/6 + 10·O < 9 wt% → 초과 시 취성 Ti₃Al(α₂) 석출 → 취화 → 상용 합금 Al ≤ 6%(Ti-8-1-1 응력부식 교훈) → 계산 예: Ti-6242(O 0.1) = 8.33% → 의도적 초과: 티타늄 알루미나이드 Ti₃Al(α₂), TiAl(γ)"}
+);
+
+ESSAYS.push(
+{t:"Ti 합금의 물성 개선 경로 3가지(Fig 1.17)를 설명하고, Ti-6Al-4V의 피로강도에 공정이 미치는 영향을 논하시오", min:6,
+ k:[["합금화(조성)",["합금화","조성"]],["고용·석출강화",["고용","석출"]],["공정(미세조직)",["공정","미세조직"]],["가공열처리 TMT",["tmt","가공열처리"]],["결정립 제어·SPF",["결정립","spf","초소성"]],
+  ["급속응고·HIP",["급속응고","hip"]],["복합재 MMC",["mmc","복합재"]],["SiC 섬유강화",["sic"]],["피로: TMT > 단조 > 분말 > 주조",["주조","분말","단조","wrought"]]],
+ m:"물성 개선 3경로(Fig 1.17): ① 합금화(조성) — 고용·석출강화, 규칙구조(알루미나이드) ② 공정(미세조직) — 가공열처리(TMT), 결정립 제어(SPF), 급속응고, HIP ③ 복합재(MMC) — SiC 섬유강화로 강도 대폭↑(Fig 1.18) → Ti-6Al-4V 피로강도: TMT재 > wrought(단조) > 분말야금 > 주조(Fig 1.26) → 같은 조성도 공정·미세조직(bimodal 등)에 따라 피로 성능이 크게 달라짐"},
+{t:"Al, Mg, Ti, Fe의 P-B비를 각각 계산하고, 그 결과로 각 금속의 산화막 거동을 비교 서술하시오 (데이터: Al₂O₃ 102/4.0, Al 27/2.7 · MgO 40.3/3.6, Mg 24.3/1.74 · TiO₂ 79.9/5.1, Ti 47.9/4.51 · Fe₂O₃ 159.7/5.3, Fe 55.85/7.87)", min:10,
+ k:[["P-B 식 M_ox·ρ_M/(n·M_M·ρ_ox)",["n·","n*","nm","원자수","원자 수"]],["Al 1.28",["1.28","1.3"]],["Mg 0.80",["0.80","0.8"]],["Ti 1.47",["1.47","1.5"]],["Fe 2.12",["2.12","2.1"]],
+  ["Al n=2, Fe n=2",["n=2","n은2"]],["Mg 다공성",["다공","porous"]],["Al·Ti 보호성",["보호성","protective"]],["Fe 균열·박리",["균열","박리","crack"]]],
+ m:"P-B = M_ox·ρ_M/(n·M_M·ρ_ox) → Al: (102×2.7)/(2×27×4.0) = 1.28 → 보호성(얇은 알루미나 막) / Mg: (40.3×1.74)/(24.3×3.6) = 0.80 → <1 다공성·불연속, 보호 약함 / Ti: (79.9×4.51)/(47.9×5.1) = 1.47 → 보호성(TiO₂, Ti 내식성의 이유) / Fe: (159.7×7.87)/(2×55.85×5.3) = 2.12 → >2 압축응력 과다 → 균열·박리 → n(Al₂O₃·Fe₂O₃ = 2) 누락 주의"},
+{t:"Mg, Al, Ti는 모두 산화물 생성에너지가 매우 음수이다. 그럼에도 산화막의 보호성이 서로 다른 이유를 9.2(열역학)와 9.4(P-B비)를 연결하여 논하시오", min:8,
+ k:[["Mg −1162, Al −1045, Ti −848",["1162","1045","848"]],["모두 자발적 산화 (ΔG<0)",["자발","δg","음수"]],["공기 노출 즉시 산화막",["즉시"]],["열역학 = 가능성",["가능성","경향"]],
+  ["보호성은 산화막 성질이 결정",["산화막성질","산화막의성질","보호성"]],["Mg 0.8 다공성",["0.8","다공"]],["Al 1.3 보호성",["1.3"]],["Ti 1.5 보호성",["1.5"]],["P-B 1~2 치밀·연속",["치밀","연속"]],["Ti 내식성 역설",["역설","오히려"]]],
+ m:"9.2: Mg −1162, Al −1045, Ti −848 kJ/mol O₂ → 모두 ΔG<0, 산소 반응성이 매우 커서 공기 노출 즉시 표면 산화막 형성 → 그러나 열역학은 '산화되는가'만 알려줄 뿐 → 9.4: 생성된 막의 부피비가 보호성을 결정 → Mg 0.8: 부피 부족, 끊어진 다공성 막 → 산소가 계속 접근, 보호 못 함 / Al 1.3, Ti 1.5: 치밀·연속 막(부동태처럼) → 이후 산화는 막을 통한 확산으로만 진행 → 결론: '산화되기 쉬움(열역학)'과 '부식에 강함(산화막 성질)'은 별개, Ti·Al이 산화되기 쉬워서 오히려 내식성이 좋은 역설"}
+);
+
+/* ================= 픽셀 아트 (코드로 그린 16x16 스프라이트) ================= */
+const PAL={k:"#1a1c2c",w:"#f4f4f4","1":"#94b0c2","2":"#566c86","3":"#333c57",b:"#3b5dc9",c:"#41a6f6",C:"#73eff7",r:"#b13e53",o:"#ef7d57",y:"#ffcd75",g:"#38b764",G:"#a7f070",p:"#5d275d",P:"#a05bd0",e:"#ff004d",f:"#f2c0a0"};
+const SPR={
+knight:{full:[
+"......rr........",".....rrr........","....kkkkkk......","...k111111k.....","...k1kkkk1k...k.","...k1kcck1k..kwk",
+"...k111111k..kwk","....kkkkkk...kwk",".kkk.kbbbbk..kwk","kyyykbbbbbbkkwk.","kybykbbbbbbkyyyk","kybykbbbbbbk.k..",
+"kyyyk1bbbb1k....",".kkk.k1kk1k.....",".....k2kk2k.....","....kkk..kkk...."]},
+golem:{half:["....kkkk","...kcCCC","...kcCwc","...kcekc","...kcccc","..kkkcck",".kcCkccc","kcCCkbcc","kcCckbbc","kcckkbbc",".kk.kbbc","....kbbk","...kbbk.","...kcck.","..kccck.","..kkkkk."]},
+alchemist:{half:[".......k","......kp",".....kpp","....kpPp","...kpppp","..kkkkkk","...kffff","...kfekf","...kffff","..kpppkk",".kppppyp","kGkpppyp","kGGkpppp",".kkkpppp","...kpppk","...kkkkk"]},
+skull:{half:["....kkkk","...kwwww","..kwwwww",".kwwwwww",".kwkkkww",".kwkeekw",".kwkkkww",".kwwwwkw","..kwwwww","...kwkwk","...kwwww","....kwkw","...k1k1k","..k1.1.1",".k1.k.1.","........"]},
+guardian:{half:[".......k","......ky","...kkkkk","..k11111","..k1kkkk","..k1kcCc","..k11111","...kkkkk",".kk2121y","k112121y","k1k21212","k1k22222",".kk22222","...k2kk2","..k22k.k","..kkkk.."]},
+flame:{half:["......ko",".....koy","....koyo","...korrk","..korrrr",".korrrrr",".korwkrr",".korkkrr",".korrrry","..korryy","..kroyyy","...kroyy","..korroo",".korrkko",".kok..ko","..k....k"]},
+dragon:{half:["..k.....",".kGk....",".kGGk.kk","..kGGkgg","...kgggg","..kggegg","..kggggg",".kgggkkk","kgGgkwkw","kgGggkkk","kggggggg",".kgGGGgg",".kgGGGgg","..kgggkg","..kgk.kg","..kk..kk"]},
+slime:{half:["........","........","........","......kk","....kkcc","...kcccc","..kcCccc","..kcCcwk",".kccccwk",".kcccccc",".kcccccc",".kccckcc",".kcccckk","..kccccc","...kkkkk","........"]},
+chest:{half:["........","........","...kkkkk","..kyoooo",".kyoooook",".kyoooook",".kkkkkkk",".kyoooyk",".kyoookk",".kyooook",".kyooook",".kkkkkkk","........","........","........","........"]}
+};
+function drawSprite(name,swap){
+  const s=SPR[name];
+  const rows=s.full?s.full.map(r=>r.padEnd(16,".").slice(0,16)):s.half.map(r=>{r=r.padEnd(8,".").slice(0,8);return r+[...r].reverse().join("")});
+  return svgUri(rows,swap);
+}
+const IMG={};
+function img(name,swap){const key=name+JSON.stringify(swap||{});if(!IMG[key])IMG[key]=drawSprite(name,swap);return IMG[key]}
+const px=(name,size,swap,cls="",id="")=>`<img ${id?`id="${id}"`:""} class="px ${cls}" src="${img(name,swap)}" style="width:${size}px;height:${size}px" alt="">`;
+
+
+const ICONS={
+potion:["..kook..","...kk...","..k11k..",".kgGggk.",".kGgggk.",".kggggk.","..kkkk..","........"],
+lens:["..kkk...",".kCCCk..","kCwCCCk.","kCCCCCk.",".kCCCk..","..kkkoo.","......oo","........"],
+shield:["kkkkkkkk","k11wbbbk","k1wwbbbk","k111bbbk","kbbb111k",".kbb11k.","..kb1k..","...kk..."],
+trophy:["kyyyyyyk","kywyyyyk",".kyyyyk.","..kyyk..","...kk...","...yy...","..kyyk..","..kkkk.."],
+fire:["...r....","..rr..r.","..ror.r.",".rooorr.",".royyor.","royywyor","royywyor",".rrrrrr."],
+gem:["..kkkk..",".kCCwCk.","kCCwCCCk","kccCCcck",".kcccck.","..kcck..","...kk...","........"],
+star:["...yy...","...yy...","yyyyyyyy",".yyyyyy.","..yyyy..",".yy..yy.",".y....y.","........"],
+stare:["...22...","...22...","22222222",".222222.","..2222..",".22..22.",".2....2.","........"],
+pen:[".......k","......ky",".....kyk","....kyk.","...kyk..","..kok...","..kk....",".k......"],
+sword:[".......w","......w1",".....w1.","....w1..",".y.w1...","..y1....",".oky....","oo..y..."],
+coin:["..kkkk..",".kyyyyk.","kyywyyok","kywyyyok","kyyyyyok","kyyyyook",".kooook.","..kkkk.."],
+sound:["...k....","..kk..c.","kkk1k..c","k11k1kc.","k11k1kc.","kkk1k..c","..kk..c.","...k...."],
+mute:["...k....","..kk....","kkk1ke.e","k11k1.e.","k11k1.e.","kkk1ke.e","..kk....","...k...."],
+dice:["kkkkkkkk","kwwwwwwk","kwkwwwwk","kwwwwwwk","kwwwkwwk","kwwwwwwk","kwwwwwkk","kkkkkkkk"],
+book:["kkkkkkk.","krrrrrrk","krwwwwrk","krrrrrrk","krrrrrrk","krrrrrrk","kwwwwwwk",".kkkkkkk"],
+bookb:["kkkkkkk.","kbbbbbbk","kbwwwwbk","kbbbbbbk","kbbbbbbk","kbbbbbbk","kwwwwwwk",".kkkkkkk"],
+shop:["rwrwrwrw","rwrwrwrw","kkkkkkkk",".k....k.",".k.yy.k.",".k.yy.k.",".kkkkkk.","........"],
+medal:["rb....br",".rb..br.","..rbbr..","...kk...","..kyyk..",".kyywyk.",".kyyyyk.","..kkkk.."],
+lock:["..kkkk..",".k1..1k.",".k1..1k.","kkkkkkkk","kyyyyyyk","kyykkyyk","kyyyyyyk","kkkkkkkk"],
+check:["........",".......g","......gg",".....gg.","g...gg..","gg.gg...",".ggg....","..g....."],
+xmark:["e......e","ee....ee",".ee..ee.","..eeee..","..eeee..",".ee..ee.","ee....ee","e......e"],
+omark:["..cccc..",".cc..cc.","cc....cc","c......c","c......c","cc....cc",".cc..cc.","..cccc.."],
+burst:["y..o..y.",".y.o.y..","..yyy...","ooywyoo.","..yyy...",".y.o.y..","y..o..y.","........"],
+bolt:["....yy..","...yy...","..yy....",".yyyyy..","...yy...","..yy....",".yy.....","y......."],
+grave:["..kkkk..",".k1111k.","k11k111k","k1kkk11k","k11k111k","k111111k","k111111k","gggggggg"],
+hourglass:["kkkkkkkk",".kyyyyk.","..kyyk..","...kk...","...kk...","..kyyk..",".kyyyyk.","kkkkkkkk"],
+sparkle:["...y....","...y....",".yywyy..","...y....","...y..y.","......y.","....yywy","......y."],
+up:["...gg...","..gGGg..",".gGGGGg.","gggGGggg","...GG...","...GG...","...GG...","...gg..."],
+retry:["..ccc...",".c...c.c","c.....cc","c....ccc","c.......","c.....c.",".c...c..","..ccc..."],
+clock:["..kkkk..",".kwwwwk.","kwwkwwwk","kwwkwwwk","kwwkkkwk","kwwwwwwk",".kwwwwk.","..kkkk.."]
+};
+function svgUri(rows,swap){
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length;let r="";
+  rows.forEach((row,y)=>{let x=0;while(x<row.length){const ch=row[x];let n=1;while(row[x+n]===ch)n++;
+    if(ch!=="."&&ch!==" "&&PAL[ch])r+=`<rect x='${x}' y='${y}' width='${n}' height='1' fill='${(swap&&swap[ch])||PAL[ch]}'/>`;x+=n}});
+  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' shape-rendering='crispEdges'>${r}</svg>`);
+}
+(function(){let css="";for(const n in ICONS)css+=`.ic-${n}{background-image:url("${svgUri(ICONS[n])}")}`;
+  const st=document.createElement("style");st.textContent=css;document.head.appendChild(st)})();
+const BOSS={
+  s1:{spr:"golem",taunt:["HCP는 슬립계가 부족하지!","882℃ 아래에선 내가 왕이다!","이방성의 벽을 넘어봐라!"]},
+  s2:{spr:"alchemist",taunt:["V는 α 안정화… 아니었던가? 크크","Sn과 Zr의 정체를 아느냐!","내 플라스크엔 β가 가득하다!"]},
+  s3:{spr:"skull",taunt:["Al eq. 9%를 넘겨라… 취화시켜주마!","Ti₃Al의 저주를 받아라!","연성이 사라진다…"]},
+  s4:{spr:"guardian",taunt:["나는 전체 사용량의 50%를 지킨다!","995℃의 수호를 뚫어봐라!","400℃까지는 끄떡없다!"]},
+  s5:{spr:"flame",taunt:["ΔG < 0! 넌 자발적으로 타오른다!","−848 kJ의 불꽃을 받아라!","대부분의 금속은 결국 광석으로…"]},
+  s6:{spr:"dragon",taunt:["P-B > 2! 균열과 함께 박리되어라!","Mg처럼 다공성 방어막이구나!","내방확산으로 파고들겠다!"]},
+  all:{spr:"slime",swap:{c:"#a05bd0",C:"#e0a0ff"},taunt:["시험 범위 전체가 나의 무기다!","출제위원은 자비가 없다!"]},
+  review:{spr:"skull",swap:{w:"#b9a7ff",1:"#7b6bd0"},taunt:["또 틀릴 셈이냐?","오답은 사라지지 않는다…"]}
+};
+const TITLES=[[1,"cp-Ti 견습생"],[3,"Grade 4 전사"],[5,"Near-α 기사"],[8,"Ti-6Al-4V 기사단장"],[12,"β 합금 마스터"],[16,"티타늄 대마법사"]];
+const ITEMS={
+  potion:{ico:"<i class=ic-potion></i>",name:"재부동태화 포션",desc:"보호막 40 회복",price:30},
+  hint:{ico:"<i class=ic-lens></i>",name:"50:50 돋보기",desc:"객관식 오답 2개 제거",price:20},
+  shield:{ico:"<i class=ic-shield></i>",name:"Al₂O₃ 실드",desc:"다음 오답 피해 무효",price:25}
+};
+const BADGES={
+  first:{ico:"<i class=ic-trophy></i>",name:"첫 격파",d:"보스를 처음 쓰러뜨림"},
+  combo5:{ico:"<i class=ic-fire></i>",name:"5콤보",d:"5문제 연속 정답"},
+  combo10:{ico:"<i class=ic-bolt></i>",name:"확산 지배",d:"10문제 연속 정답"},
+  perfect:{ico:"<i class=ic-gem></i>",name:"무결점 산화막",d:"피해 없이 층 클리어"},
+  allstar:{ico:"<i class=ic-star></i>",name:"던전 정복",d:"모든 층 <i class=ic-star></i><i class=ic-star></i><i class=ic-star></i>"},
+  essay:{ico:"<i class=ic-pen></i>",name:"서술형 A",d:"서술형 키워드 85% 이상"},
+  lv5:{ico:"<i class=ic-sword></i>",name:"Near-α 기사",d:"레벨 5 달성"},
+  rich:{ico:"<i class=ic-coin></i>",name:"티타늄 부자",d:"골드 300 보유"}
+};
+
+/* ================= 저장 ================= */
+const SAVE_KEY="ti_dungeon_v1";
+let save={};
+try{save=JSON.parse(localStorage.getItem(SAVE_KEY)||"{}")}catch(e){}
+save.stars=save.stars||{};save.wrong=save.wrong||[];save.gold=save.gold||0;save.xp=save.xp||0;
+save.items=save.items||{potion:1,hint:2,shield:1};save.badges=save.badges||{};save.best=save.best||0;
+const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+const app=document.getElementById("app");
+let G=null;
+const level=()=>Math.floor(Math.sqrt(save.xp/40))+1;
+const lvXp=l=>40*(l-1)*(l-1);
+const title=()=>{let t=TITLES[0][1];TITLES.forEach(([l,n])=>{if(level()>=l)t=n});return t};
+const maxHp=()=>100+(level()-1)*8;
+
+/* ================= 연출 ================= */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function floatText(t,c,x,y,big){const d=document.createElement("div");d.className="float"+(big?" big":"");d.innerHTML=t;d.style.color=c;
+  if(x!=null){d.style.left=x+"px";d.style.top=y+"px"}document.body.appendChild(d);setTimeout(()=>d.remove(),1100)}
+function center(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function burst(el,colors,n=14){if(!el)return;const[cx,cy]=center(el);
+  for(let i=0;i<n;i++){const p=document.createElement("i");p.className="spark";const a=Math.random()*Math.PI*2,v=40+Math.random()*70;
+    p.style.left=cx+"px";p.style.top=cy+"px";p.style.background=colors[i%colors.length];p.style.setProperty("--dx",Math.cos(a)*v+"px");p.style.setProperty("--dy",Math.sin(a)*v+"px");
+    document.body.appendChild(p);setTimeout(()=>p.remove(),700)}}
+function confetti(){const cs=["#ffcd75","#41a6f6","#a7f070","#ef7d57","#a05bd0","#f4f4f4"];
+  for(let i=0;i<70;i++){const p=document.createElement("i");p.className="conf";p.style.left=Math.random()*100+"vw";p.style.background=cs[i%cs.length];
+    p.style.animationDelay=Math.random()*.6+"s";p.style.animationDuration=1.6+Math.random()*1.4+"s";document.body.appendChild(p);setTimeout(()=>p.remove(),3800)}}
+function anim(el,cls){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function toast(html){const d=document.createElement("div");d.className="toast";d.innerHTML=html;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function unlock(id){if(save.badges[id])return;save.badges[id]=Date.now();persist();const b=BADGES[id];toast(`${b.ico} <b>업적 달성!</b> ${b.name}`);SFX.lvl()}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+let AC=null;
+function beep(f,d,type="square",vol=.05,slide=0,delay=0){if(save.mute)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const SFX={
+  hit:()=>{beep(300,.07,"square",.05,-150);beep(700,.09,"square",.04,0,.05)},
+  crit:()=>{beep(200,.1,"sawtooth",.06,-120);beep(900,.08,"square",.05,300,.06);beep(1300,.12,"square",.04,0,.12)},
+  wrong:()=>{beep(180,.28,"sawtooth",.06,-100)},
+  block:()=>{beep(1200,.05,"triangle",.06);beep(800,.12,"triangle",.05,0,.05)},
+  coin:()=>{beep(988,.05,"square",.04);beep(1319,.1,"square",.04,0,.05)},
+  win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>beep(f,.14,"square",.05,0,i*.11)),
+  lose:()=>[392,330,262,196].forEach((f,i)=>beep(f,.22,"triangle",.06,0,i*.18)),
+  lvl:()=>[660,880,1100,1320].forEach((f,i)=>beep(f,.09,"square",.04,0,i*.07)),
+  heal:()=>[400,600,800].forEach((f,i)=>beep(f,.1,"triangle",.05,0,i*.06)),
+  die:()=>{beep(400,.6,"sawtooth",.06,-360);beep(90,.5,"square",.05,0,.2)}
+};
+
+/* ================= 홈 / 상점 ================= */
+function hud(){const l=level(),cur=save.xp-lvXp(l),need=lvXp(l+1)-lvXp(l);
+  return `<div class="hud">
+    <div class="row" style="gap:10px">${px("knight",48,null,"bob")}<div><div><b>Lv.${l}</b> <span class="ttl">${title()}</span></div>
+      <div class="xpbar"><i style="width:${Math.min(100,cur/need*100)}%"></i></div><div class="small">EXP ${cur}/${need} · 최대 보호막 ${maxHp()}</div></div></div>
+    <div class="row"><span class="gold"><i class=ic-coin></i> ${save.gold}</span>
+      <button class="btn mini" onclick="save.mute=!save.mute;persist();home()">${save.mute?"<i class=ic-mute></i>":"<i class=ic-sound></i>"}</button></div></div>`}
+function home(){
+  G=null;clearInterval(ET);
+  const total=STAGES.reduce((s,x)=>s+(save.stars[x.id]||0),0);
+  if(total===STAGES.length*3)unlock("allstar");
+  app.innerHTML=`
+  <div class="logo"><i class=ic-sword></i> 티타늄 던전</div>
+  <p class="sub">정답 = 공격 · 오답 = TiO₂ 보호막 손상 · 연속 정답으로 콤보를 쌓아 보스를 쓰러뜨리세요!</p>
+  ${hud()}
+  <div class="row" style="margin:12px 0;gap:8px">
+    <button class="btn" onclick="startAll()"><i class=ic-dice></i> 전체 랜덤 20</button>
+    <button class="btn" onclick="startReview()" ${save.wrong.length?"":"disabled"}><i class=ic-book></i> 오답 복습 (${save.wrong.length})</button>
+    <button class="btn" onclick="shop()"><i class=ic-shop></i> 상점</button>
+    <button class="btn" onclick="badges()"><i class=ic-medal></i> 업적 ${Object.keys(save.badges).length}/${Object.keys(BADGES).length}</button>
+  </div>
+  <div class="map">
+    ${STAGES.map((s,n)=>{const st=save.stars[s.id]||0,B=BOSS[s.id];return `<div class="floor ${st?"clear":""}" onclick="startStage('${s.id}')">
+      <div class="fl-n">B${n+1}</div>${px(B.spr,56,B.swap,"bob")}
+      <div style="flex:1"><div class="t">${s.title}</div><div class="d">${s.bossName} · ${s.desc} · ${s.qs.length}문제</div>
+      <div class="s">${"<i class=ic-star></i>".repeat(st)}${"<i class=ic-stare></i>".repeat(3-st)}${st===3?' <span class="stamp">CLEAR</span>':""}</div></div></div>`}).join("")}
+    <div class="floor final" onclick="essayList()"><div class="fl-n">∞</div>${px("chest",56,null,"bob")}
+      <div style="flex:1"><div class="t">최종층 · 서술형 트레이닝 (실전)</div><div class="d">시험은 100% 서술형! 타이머를 켜고 답안을 쓰면 핵심 키워드를 채점해요.</div>
+      <div class="s">${ESSAYS.map((x,i)=>save.essay&&save.essay[i]!=null?"<i class=ic-pen></i>"+save.essay[i]+"%":"").filter(Boolean).join(" ")||"아직 기록 없음"}</div></div></div>
+  </div>
+  <p class="small" style="margin-top:14px">v${APP_VER} · <i class=ic-star></i> ${total}/${STAGES.length*3} · 최고 콤보 ${save.best} · 단축키: 객관식 <kbd>1</kbd>~<kbd>4</kbd>, O/X <kbd>O</kbd>/<kbd>X</kbd>, 다음 <kbd>Enter</kbd></p>`;
+}
+function shop(){
+  app.innerHTML=`<div class="top"><span><i class=ic-shop></i> 대장간 상점</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>${hud()}
+  <div class="card" style="margin-top:12px"><div class="row" style="gap:12px;margin-bottom:10px">${px("alchemist",64,{p:"#333c57",P:"#566c86"},"bob")}<div class="bubble">"정답으로 번 골드로 장비를 챙겨 가게. 내일 시험장엔 못 들고 가지만…"</div></div>
+  <div class="opts">${Object.entries(ITEMS).map(([k,it])=>`<div class="shopitem"><span style="font-size:30px">${it.ico}</span>
+    <div style="flex:1"><b>${it.name}</b> <span class="small">보유 ${save.items[k]||0}</span><div class="small">${it.desc}</div></div>
+    <button class="btn primary" onclick="buy('${k}')" ${save.gold<it.price?"disabled":""}><i class=ic-coin></i> ${it.price}</button></div>`).join("")}</div></div>`;
+}
+function buy(k){const it=ITEMS[k];if(save.gold<it.price)return;save.gold-=it.price;save.items[k]=(save.items[k]||0)+1;persist();SFX.coin();shop()}
+function badges(){
+  app.innerHTML=`<div class="top"><span><i class=ic-medal></i> 업적</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>
+  <div class="badges">${Object.entries(BADGES).map(([k,b])=>`<div class="badge ${save.badges[k]?"on":""}"><div style="font-size:34px">${save.badges[k]?b.ico:"<i class=ic-lock></i>"}</div><b>${b.name}</b><div class="small">${b.d}</div></div>`).join("")}</div>`;
+}
+
+/* ================= 전투 ================= */
+function begin(title,bossKey,bossName,qs,stageId){
+  const B=BOSS[bossKey];
+  G={title,B,bossName,qs,stageId,i:0,hp:maxHp(),max:maxHp(),mhp:100,correct:0,answered:false,base:100/qs.length,
+     combo:0,maxCombo:0,gold:0,xp:0,dmgTaken:0,shield:false,dead:false,t0:0};
+  render();
+}
+function startStage(id){const s=STAGES.find(x=>x.id===id);begin(s.title,id,s.bossName,shuffle(s.qs),id)}
+function startAll(){const all=STAGES.flatMap(s=>s.qs.map(q=>({...q,_s:s.title})));begin("<i class=ic-dice></i> 전체 랜덤","all","시험 출제위원",shuffle(all).slice(0,20),null)}
+function startReview(){const all=STAGES.flatMap(s=>s.qs);const qs=save.wrong.map(q=>all.find(x=>x.q===q)).filter(Boolean);begin("<i class=ic-book></i> 오답 복습","review","오답 유령",shuffle(qs),"review")}
+
+function itemBar(q){return Object.entries(ITEMS).map(([k,it])=>{const n=save.items[k]||0,off=!n||G.answered||(k==="hint"&&q.type!=="mc")||(k==="potion"&&G.hp>=G.max)||(k==="shield"&&G.shield);
+  return `<button class="btn mini item" ${off?"disabled":""} onclick="useItem('${k}')" title="${it.desc}">${it.ico}<sub>${n}</sub></button>`}).join("")}
+function useItem(k){
+  const q=G.qs[G.i];if(!(save.items[k]>0)||G.answered)return;
+  if(k==="potion"){G.hp=Math.min(G.max,G.hp+40);SFX.heal();burst(document.getElementById("me"),["#a7f070","#38b764","#f4f4f4"]);floatText("+40","#a7f070",...center(document.getElementById("me")))}
+  if(k==="hint"){if(q.type!=="mc")return;const bs=[...document.querySelectorAll("#area button")].filter(b=>+b.dataset.k!==q.a&&!b.disabled);shuffle(bs).slice(0,2).forEach(b=>{b.disabled=true;b.classList.add("gone")});SFX.coin()}
+  if(k==="shield"){if(G.shield)return;G.shield=true;SFX.block();anim(document.getElementById("me"),"glow")}
+  save.items[k]--;persist();updHud();
+}
+function updHud(){
+  const q=G.qs[G.i];
+  document.querySelector(".hp>i").style.width=(G.hp/G.max*100)+"%";
+  document.getElementById("hpn").textContent=`${G.hp}/${G.max}`;
+  document.querySelector(".mhp>i").style.width=Math.max(0,G.mhp)+"%";
+  document.getElementById("items").innerHTML=itemBar(q);
+  document.getElementById("cmb").innerHTML=G.combo>=2?`<span class="combo ${G.combo>=5?"fire":""}">${G.combo} COMBO${G.combo>=5?" <i class=ic-fire></i>":""}</span>`:"";
+  document.getElementById("me").classList.toggle("shielded",G.shield);
+}
+function render(){
+  const q=G.qs[G.i];
+  app.innerHTML=`
+  <div class="top"><span>${G.title}</span><span>${G.i+1} / ${G.qs.length} · <i class=ic-coin></i> +${G.gold}</span><a href="#" onclick="home();return false">⟵ 나가기</a></div>
+  <div class="card" id="card">
+    <div class="arena">
+      <div class="fighter"><div class="stagebox">${px("knight",88,null,"idle","me")}</div><div class="name">Lv.${level()} 티타늄 기사</div>
+        <div class="bar hp"><i style="width:${G.hp/G.max*100}%"></i></div><div class="small">TiO₂ 보호막 <span id="hpn">${G.hp}/${G.max}</span></div></div>
+      <div class="vs"><div id="cmb"></div><div class="vstxt">VS</div></div>
+      <div class="fighter"><div class="bubble boss" id="say">${G.mhp<=0?"…크윽":G.B.taunt[G.i%G.B.taunt.length]}</div>
+        <div class="stagebox">${px(G.B.spr,88,G.B.swap,G.mhp<=0?"dead":"idle2","mon")}</div><div class="name">${G.bossName}</div>
+        <div class="bar mhp"><i style="width:${Math.max(0,G.mhp)}%"></i></div><div class="small">HP${G.mhp<=0?" · 격파! 보너스 라운드 <i class=ic-coin></i>×2":""}</div></div>
+    </div>
+    <div class="row" style="justify-content:space-between"><div><span class="tag">${({mc:"객관식",ox:"O / X",calc:"계산",sort:"분류"})[q.type]}</span>${q._s?`<span class="tag">${q._s}</span>`:""}</div><div class="row" id="items"></div></div>
+    <div class="timer"><i id="tbar"></i></div>
+    <div class="q">${q.q}</div>
+    <div id="area"></div>
+    <div id="ex"></div>
+  </div>`;
+  G.answered=false;G.t0=Date.now();
+  const lim=(q.type==="calc"||q.type==="sort")?30:12;G.lim=lim;
+  const tb=document.getElementById("tbar");tb.style.transition="none";tb.style.width="100%";void tb.offsetWidth;tb.style.transition=`width ${lim}s linear`;tb.style.width="0%";
+  updHud();
+  const area=document.getElementById("area");
+  if(q.type==="mc"){
+    const order=shuffle(q.o.map((t,k)=>k));
+    area.innerHTML=`<div class="opts">${order.map((k,n)=>`<button class="btn" data-k="${k}">${n+1}. ${q.o[k]}</button>`).join("")}</div>`;
+    area.querySelectorAll("button").forEach(b=>b.onclick=()=>answer(+b.dataset.k===q.a,b));
+  } else if(q.type==="ox"){
+    area.innerHTML=`<div class="row"><button class="btn" data-v="1" style="flex:1;text-align:center;font-size:22px"><i class=ic-omark></i> 맞다</button><button class="btn" data-v="0" style="flex:1;text-align:center;font-size:22px"><i class=ic-xmark></i> 틀리다</button></div>`;
+    area.querySelectorAll("button").forEach(b=>b.onclick=()=>answer((b.dataset.v==="1")===q.a,b));
+  } else if(q.type==="calc"){
+    area.innerHTML=`<div class="row"><input type="text" id="num" inputmode="decimal" placeholder="숫자 입력" autocomplete="off"> <span>${q.unit||""}</span><button class="btn primary" id="go">확인</button></div>`;
+    const inp=document.getElementById("num");inp.focus();
+    const go=()=>{const v=parseFloat(inp.value.replace(",","."));if(isNaN(v))return;inp.disabled=true;answer(Math.abs(v-q.a)<=q.tol+1e-9,null)};
+    document.getElementById("go").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter"){e.stopPropagation();go()}};
+  } else if(q.type==="sort"){
+    const names=shuffle(Object.keys(q.items));G.place={};G.sel=null;
+    area.innerHTML=`<div class="chips" id="pool"></div><div class="bins">${q.bins.map((b,k)=>`<div class="bin" data-b="${k}"><div class="bt">${b}</div><div class="chips" style="margin:0"></div></div>`).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="chk">채점</button><span class="small">원소를 고른 뒤 칸을 누르세요. 칸 안의 원소를 누르면 되돌아갑니다.</span></div>`;
+    const draw=()=>{
+      const pool=document.getElementById("pool");
+      pool.innerHTML=names.filter(n=>G.place[n]===undefined).map(n=>`<span class="chip ${G.sel===n?"sel":""}" data-n="${n}">${n}</span>`).join("")||'<span class="small">모두 배치됨 → 채점!</span>';
+      area.querySelectorAll(".bin").forEach(bin=>{const k=+bin.dataset.b;bin.querySelector(".chips").innerHTML=names.filter(n=>G.place[n]===k).map(n=>`<span class="chip" data-n="${n}">${n}</span>`).join("")});
+      area.querySelectorAll(".chip").forEach(c=>c.onclick=e=>{e.stopPropagation();if(G.answered)return;const n=c.dataset.n;if(G.place[n]!==undefined){delete G.place[n];G.sel=null}else G.sel=n;draw()});
+    };
+    area.querySelectorAll(".bin").forEach(bin=>bin.onclick=()=>{if(G.sel&&!G.answered){G.place[G.sel]=+bin.dataset.b;G.sel=null;draw()}});
+    draw();
+    document.getElementById("chk").onclick=()=>{
+      if(Object.keys(G.place).length<names.length){floatText("전부 배치하세요","#ffd166");return}
+      let ok=true;
+      area.querySelectorAll(".bin .chip").forEach(c=>{const good=q.items[c.dataset.n]===G.place[c.dataset.n];c.classList.add(good?"ok":"bad");if(!good)ok=false});
+      document.getElementById("chk").disabled=true;
+      answer(ok,null);
+    };
+  }
+}
+
+function answer(ok,btn){
+  if(G.answered)return;G.answered=true;
+  const q=G.qs[G.i],me=document.getElementById("me"),mon=document.getElementById("mon"),card=document.getElementById("card");
+  const tb=document.getElementById("tbar");const w=getComputedStyle(tb).width;tb.style.transition="none";tb.style.width=w;
+  if(q.type==="mc"){document.querySelectorAll("#area button").forEach(b=>{b.disabled=true;if(+b.dataset.k===q.a)b.classList.add("ok")});if(!ok&&btn)btn.classList.add("bad")}
+  if(q.type==="ox"){document.querySelectorAll("#area button").forEach(b=>{b.disabled=true;if((b.dataset.v==="1")===q.a)b.classList.add("ok")});if(!ok&&btn)btn.classList.add("bad")}
+  const wi=save.wrong.indexOf(q.q);
+  let msg="";
+  if(ok){
+    G.correct++;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
+    const fast=(Date.now()-G.t0)/1000<=G.lim, crit=Math.random()<.15;
+    let mult=1+Math.min(G.combo-1,4)*.15;if(fast)mult*=1.25;if(crit)mult*=1.8;
+    const dmg=Math.round(G.base*mult);
+    const bonus=G.mhp<=0?2:1;
+    const gold=Math.round((5+Math.min(G.combo,5)+(fast?2:0))*bonus);G.gold+=gold;G.xp+=gold;
+    anim(me,"lunge");
+    setTimeout(()=>{
+      if(G.mhp>0){G.mhp-=dmg;anim(mon,"hit");burst(mon,crit?["#ffcd75","#ef7d57","#f4f4f4"]:["#41a6f6","#73eff7","#f4f4f4"],crit?22:12);
+        const[x,y]=center(mon);floatText((crit?"CRITICAL! ":"")+"-"+dmg,crit?"#ffcd75":"#f4f4f4",x,y-30,crit);
+        if(G.mhp<=0){G.mhp=0;setTimeout(()=>{anim(mon,"dead");SFX.die();burst(mon,["#ff004d","#ffcd75","#f4f4f4","#a05bd0"],30);
+          document.getElementById("say").textContent="크아악…! 격파당했다!";toast("<i class=ic-burst></i> <b>보스 격파!</b> 남은 문제는 골드 ×2 보너스 라운드");},250)}
+      }else{const[x,y]=center(mon);floatText("+"+gold+" <i class=ic-coin></i>","#ffcd75",x,y-30)}
+      crit?SFX.crit():SFX.hit();if(crit)anim(card,"quake");
+      updHud();
+    },180);
+    if(fast)setTimeout(()=>{const[x,y]=center(me);floatText("<i class=ic-bolt></i> 신속!","#73eff7",x,y-50)},250);
+    if(G.combo===5)unlock("combo5");if(G.combo===10)unlock("combo10");
+    if(wi>=0&&G.stageId==="review")save.wrong.splice(wi,1);
+    msg=`<i class=ic-check></i> 정답! <span class="small">+${gold}G${fast?" · <i class=ic-bolt></i>신속 보너스":""}${crit?" · <i class=ic-burst></i>크리티컬":""}${G.combo>=2?" · "+G.combo+"콤보":""}</span>`;
+  }else{
+    G.combo=0;
+    anim(mon,"atk");
+    setTimeout(()=>{
+      if(G.shield){G.shield=false;SFX.block();burst(me,["#94b0c2","#f4f4f4"]);const[x,y]=center(me);floatText("BLOCK!","#94b0c2",x,y-30)}
+      else{const d=20;G.hp=Math.max(0,G.hp-d);G.dmgTaken+=d;anim(me,"hurt");anim(card,"quake");SFX.wrong();vib(120);burst(me,["#ff004d","#b13e53"]);const[x,y]=center(me);floatText("-"+d,"#ff6b6b",x,y-30)}
+      updHud();
+      if(G.hp<=0){G.dead=true;setTimeout(()=>{anim(me,"dead");document.getElementById("next").textContent="결과 보기"},300)}
+    },220);
+    if(wi<0)save.wrong.push(q.q);
+    msg=`<i class=ic-xmark></i> 오답 <span class="small">· 오답 노트에 저장됨</span>`;
+  }
+  persist();
+  const ans=q.type==="calc"?`정답: ${Number.isInteger(q.a)?q.a:q.a.toFixed(2)} ${q.unit||""}\n`:"";
+  document.getElementById("ex").innerHTML=`<div class="explain ${ok?"good":"wrong"}"><b>${msg}</b>\n${ans}${q.e}</div>
+   <div style="margin-top:12px;text-align:right"><button class="btn primary" id="next">${G.i+1<G.qs.length?"다음 ▶":"결과 보기"}</button></div>`;
+  document.getElementById("next").onclick=next;
+  document.getElementById("next").focus({preventScroll:true});
+  document.getElementById("items").innerHTML=itemBar(q);
+}
+function next(){if(!G.dead&&G.i+1<G.qs.length){G.i++;render();window.scrollTo({top:0,behavior:"smooth"})}else result()}
+function result(){
+  const n=G.dead?G.i+1:G.qs.length,pct=Math.round(G.correct/G.qs.length*100);
+  const stars=G.dead?0:pct>=90?3:pct>=70?2:pct>=50?1:0;
+  const win=!G.dead&&G.mhp<=0;
+  const lvBefore=level();
+  let bonus=0;if(win){bonus=30+stars*15;if(G.dmgTaken===0&&G.stageId&&G.stageId!=="review")unlock("perfect");unlock("first")}
+  const goldTotal=G.dead?Math.round(G.gold/2):G.gold+bonus;
+  save.gold+=goldTotal;save.xp+=G.xp+bonus;save.best=Math.max(save.best,G.maxCombo);
+  if(G.stageId&&G.stageId!=="review")save.stars[G.stageId]=Math.max(save.stars[G.stageId]||0,stars);
+  persist();
+  const lvAfter=level();
+  if(lvAfter>=5)unlock("lv5");if(save.gold>=300)unlock("rich");
+  app.innerHTML=`<div class="card" style="text-align:center">
+    <div class="stagebox" style="height:130px">${win?px(G.B.spr,96,G.B.swap,"dead")+px("knight",110,null,"bob"):G.dead?px("knight",96,null,"dead")+px(G.B.spr,110,G.B.swap,"bob"):px("knight",96,null,"bob")+px(G.B.spr,96,G.B.swap,"idle2")}</div>
+    <h1>${win?"<i class=ic-trophy></i> "+G.bossName+" 격파!":G.dead?"<i class=ic-grave></i> 보호막이 박리되었다… (P-B > 2?)":"<i class=ic-hourglass></i> 보스가 도망쳤다…"}</h1>
+    <p style="font-size:20px">정답률 <b>${pct}%</b> (${G.correct}/${G.qs.length}) · <span style="color:var(--gold)">${"<i class=ic-star></i>".repeat(stars)}${"<i class=ic-stare></i>".repeat(3-stars)}</span></p>
+    <div class="reward">
+      <div><i class=ic-coin></i> 골드 <b>+${goldTotal}</b>${win?` <span class="small">(격파 보너스 ${bonus})</span>`:""}${G.dead?' <span class="small">(패배 시 절반)</span>':""}</div>
+      <div><i class=ic-sparkle></i> 경험치 <b>+${G.xp+bonus}</b></div>
+      <div><i class=ic-fire></i> 최대 콤보 <b>${G.maxCombo}</b></div>
+    </div>
+    ${lvAfter>lvBefore?`<div class="lvup"><i class=ic-up></i> LEVEL UP! Lv.${lvAfter} · ${title()} <div class="small">최대 보호막 ${maxHp()}</div></div>`:""}
+    <p class="small">${G.dead?"보호막을 회복하고 다시 도전! 상점의 <i class=ic-potion></i> 포션과 <i class=ic-shield></i> 실드를 써보세요.":win?"":"보스 HP를 0으로 만들려면 콤보와 <i class=ic-bolt></i>신속 보너스가 필요해요."} 틀린 문제는 '오답 복습'에 저장됩니다. (현재 ${save.wrong.length}문제)</p>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="btn primary" onclick="home()">던전 지도로</button>
+      ${G.stageId&&G.stageId!=="review"?`<button class="btn" onclick="startStage('${G.stageId}')"><i class=ic-retry></i> 재도전</button>`:""}
+      ${save.wrong.length?'<button class="btn" onclick="startReview()"><i class=ic-book></i> 오답 복습</button>':""}
+    </div></div>`;
+  if(win){SFX.win();confetti()}else if(G.dead)SFX.lose();else SFX.coin();
+  if(lvAfter>lvBefore)setTimeout(SFX.lvl,700);
+}
+
+/* ---------- 서술형 트레이닝 ---------- */
+let ET=null;
+function essayList(){
+  G=null; clearInterval(ET);
+  app.innerHTML=`<div class="top"><span><i class=ic-pen></i> 서술형 트레이닝</span><a href="#" onclick="home();return false" style="color:var(--muted)">⟵ 지도로</a></div>
+  <div class="card"><p class="small" style="margin-top:0">문제를 고르고 실제 시험처럼 써보세요. 제출하면 키워드를 자동 체크합니다(표현이 달라 놓친 건 직접 체크 가능). 손으로 종이에 쓰고 '자기 채점'만 해도 됩니다.</p>
+  <div class="row" style="margin-bottom:10px"><button class="btn primary" onclick="essay(Math.random()*ESSAYS.length|0)"><i class=ic-dice></i> 랜덤 서술형 (실전처럼)</button><span class="small">총 ${ESSAYS.length}문제 · 서술형 채점 점수의 절반만큼 골드 획득</span></div><div class="opts">${ESSAYS.map((x,i)=>`<button class="btn" onclick="essay(${i})">${i<2?"<i class=ic-star></i>":""}${i+1}. ${x.t} <span class="small">· 권장 ${x.min}분 · 키워드 ${x.k.length}개${save.essay&&save.essay[i]!=null?" · 최고 "+save.essay[i]+"%":""}</span></button>`).join("")}</div></div>`;
+}
+function essay(i){
+  const E=ESSAYS[i]; let left=E.min*60;
+  app.innerHTML=`<div class="top"><span><i class=ic-pen></i> ${i+1}번</span><span id="tm" style="font-size:18px;color:var(--gold)"></span><a href="#" onclick="essayList();return false" style="color:var(--muted)">⟵ 목록</a></div>
+  <div class="card"><div class="q">${E.t}</div>
+  <textarea id="ta" style="width:100%;min-height:340px;background:#0b0f18;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;line-height:1.6;font-family:inherit" placeholder="여기에 답안을 작성하세요. (종이에 쓴다면 비워두고 '자기 채점'을 누르세요)"></textarea>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><span class="small" id="cnt">0자</span>
+  <div class="row"><button class="btn" onclick="gradeEssay(${i},true)"><i class=ic-pen></i> 종이에 썼어요 · 자기 채점</button><button class="btn primary" onclick="gradeEssay(${i},false)">제출 · 채점</button></div></div>
+  <div id="eres"></div></div>`;
+  const ta=document.getElementById("ta"); ta.focus();
+  ta.oninput=()=>document.getElementById("cnt").textContent=ta.value.length+"자";
+  const tick=()=>{const t=document.getElementById("tm");if(!t){clearInterval(ET);return}
+    t.innerHTML=(left<0?"<i class=ic-clock></i> 초과 ":"<i class=ic-clock></i> ")+String(Math.floor(Math.abs(left)/60)).padStart(2,"0")+":"+String(Math.abs(left)%60).padStart(2,"0");
+    t.style.color=left<0?"var(--bad)":left<60?"#ff9f6b":"var(--gold)";left--};
+  clearInterval(ET); tick(); ET=setInterval(tick,1000);
+}
+function gradeEssay(i,manual){
+  clearInterval(ET);
+  const E=ESSAYS[i], txt=document.getElementById("ta").value.toLowerCase().replace(/\s+/g,"");
+  document.getElementById("ta").disabled=true;
+  const hits=E.k.map(([_,alts])=>!manual&&alts.some(a=>txt.includes(a.toLowerCase().replace(/\s+/g,""))));
+  const el=document.getElementById("eres");
+  let rewarded=false;
+  const draw=()=>{
+    const n=hits.filter(Boolean).length, pct=Math.round(n/E.k.length*100);
+    save.essay=save.essay||{}; save.essay[i]=Math.max(save.essay[i]||0,pct); persist(); if(pct>=85)unlock("essay"); if(!rewarded){rewarded=true;const g=Math.round(pct/2);save.gold+=g;save.xp+=g;persist();if(g)setTimeout(()=>{toast(`<i class=ic-coin></i> 서술형 보상 +${g}G`);SFX.coin()},300)}
+    const grade=pct>=85?"A — 이대로 쓰면 고득점":pct>=65?"B — 빠진 키워드만 보강":pct>=40?"C — 모범답안 구조로 다시 써보기":"D — 노트 다시 읽고 재도전";
+    el.innerHTML=`<div class="explain ${pct>=65?"good":"wrong"}"><b>키워드 커버리지 ${pct}% (${n}/${E.k.length}) · ${grade}</b>
+<span class="small">${manual?"쓴 내용에 포함된 키워드를 직접 체크하세요.":"자동 체크 결과 — 다른 표현으로 쓴 항목은 눌러서 체크하세요."}</span></div>
+    <div class="chips" style="margin-top:10px">${E.k.map(([lab],k)=>`<span class="chip ${hits[k]?"ok":"bad"}" data-k="${k}">${hits[k]?"<i class=ic-check></i>":"<i class=ic-xmark></i>"} ${lab}</span>`).join("")}</div>
+    <div class="explain"><b><i class=ic-bookb></i> 모범답안 골격</b>\n${E.m}</div>
+    <div style="text-align:right;margin-top:10px"><button class="btn" onclick="essay(${i})">다시 쓰기</button> <button class="btn primary" onclick="essayList()">다른 문제</button></div>`;
+    el.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{hits[+c.dataset.k]=!hits[+c.dataset.k];draw()});
+  };
+  draw();
+}
+
+document.addEventListener("keydown",e=>{
+  if(!G||!document.getElementById("area"))return;
+  if(e.key==="Enter"&&G.answered){const n=document.getElementById("next");if(n){e.preventDefault();n.click()}return}
+  if(G.answered)return;
+  const q=G.qs[G.i];
+  if(q.type==="mc"&&/^[1-9]$/.test(e.key)){const b=document.querySelectorAll("#area button")[+e.key-1];if(b)b.click()}
+  if(q.type==="ox"){if(e.key.toLowerCase()==="o")document.querySelector('[data-v="1"]').click();if(e.key.toLowerCase()==="x")document.querySelector('[data-v="0"]').click()}
+});
+home();
+</script>
+</body>
+</html>
