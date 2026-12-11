@@ -175,8 +175,8 @@ i[class^="ic-"]{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.1
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const APP_VER=7; /* 게임 내용 버전: 바꿀 때마다 1씩 올리면 앱이 자동으로 받아 감 */
-window.onAndroidBack=function(){ var z=document.querySelector('.figzoom'); if(z){z.remove();return true} if(document.querySelector('.logo')) return false; clearInterval(window.ET); if(document.getElementById('ta')&&!document.getElementById('eres').innerHTML){essayList();return true} home(); return true; };
+const APP_VER=8; /* 게임 내용 버전: 바꿀 때마다 1씩 올리면 앱이 자동으로 받아 감 */
+window.onAndroidBack=function(){ var z=document.querySelector('.figzoom'); if(z){z.remove();return true} if(typeof G!=="undefined"&&G&&G.run&&!G.dead&&document.getElementById("card")){runFlee();return true} if(document.querySelector('.logo')) return false; clearInterval(window.ET); if(document.getElementById('ta')&&!document.getElementById('eres').innerHTML){essayList();return true} home(); return true; };
 window.onUpdateReady=function(v){ const d=document.createElement('div'); d.className='toast'; d.style.animation='none'; d.style.whiteSpace='normal';
   d.innerHTML='<i class=ic-up></i> 새 버전(v'+v+') 준비됨 <button class="btn mini" style="font-size:14px;margin-left:8px" onclick="AndroidApp.applyUpdate()">지금 적용</button> <button class="btn mini" style="font-size:14px" onclick="this.parentNode.remove()">나중에</button>'; document.body.appendChild(d); };
 /* ================= 문제 은행 =================
@@ -657,11 +657,11 @@ const GEAR=[
 ];
 const SLOTN={weapon:"무기",armor:"방어구",charm:"장신구"};
 const BASE={atk:0,def:0,crit:.10,gold:0,hp:0};
-function stat(n){let v=BASE[n];for(const sl in save.gear.eq){const g=GEAR.find(x=>x.id===save.gear.eq[sl]);if(g&&g.mods[n])v+=g.mods[n]}return v}
+function stat(n){let v=BASE[n];for(const sl in save.gear.eq){const g=GEAR.find(x=>x.id===save.gear.eq[sl]);if(g&&g.mods[n])v+=g.mods[n]}return v+relicStat(n)}
 const DEF_K=20; /* 받는 피해 = 원래 피해 × K/(K+방어) → 방어 20이면 절반, 절대 0이 되지 않음 */
 const maxHp=()=>100+(level()-1)*8+stat("hp");
 /* 플레이어 피해량: 기본(보스HP/문항수) × 콤보 × 신속 × 치명 × (1+공격%) — 반올림은 마지막에 한 번 */
-function dmgOf(base,combo,fast,crit){let m=1+Math.min(combo-1,4)*.15;if(fast)m*=1.25;if(crit)m*=1.8;return Math.round(base*m*(1+stat("atk")))}
+function dmgOf(base,combo,fast,crit){let m=1+Math.min(combo-1,hasRelic("combo")?7:4)*.15;if(fast)m*=1.25;if(crit)m*=1.8;return Math.round(base*m*(1+stat("atk")))}
 /* 보스 피해: 층 길이에 맞춰 맨몸 기준 문항의 40%(최소 6번) 틀려야 쓰러짐, 분노 시 ×1.35 */
 function bossHit(enraged,n){const b=100/Math.max(6,(n||16)*.4);return Math.round(b*(enraged?1.35:1)*DEF_K/(DEF_K+stat("def")))}
 function timeLimit(q){const long=q.type==="calc"||q.type==="sort";const t=save.opt.timer;return t==="off"?0:t==="normal"?(long?35:15):(long?50:25)}
@@ -737,6 +737,8 @@ function home(){
   <p class="sub">정답 = 공격 · 오답 = TiO₂ 보호막 손상 · 연속 정답으로 콤보를 쌓아 보스를 쓰러뜨리세요!</p>
   ${hud()}
   <div class="row" style="margin:12px 0;gap:8px">
+    ${RUN?`<button class="btn primary" style="flex:1 1 100%;font-size:18px;padding:14px" onclick="runMap()">▶ 런 이어하기 · ${ACTS[RUN.act].name.split(" · ")[0]} · 보호막 ${RUN.hp}/${RUN.max}</button>`
+       :`<button class="btn primary" style="flex:1 1 100%;font-size:18px;padding:14px" onclick="startPick()"><i class=ic-dice></i> 로그라이크 런 시작 <span class="small" style="display:block;font-weight:400">3막 · 갈림길 지도 · 유물 · 시험 범위 전체${save.runs?` · ${save.runs.n}회 도전 / 정복 ${save.runs.win}`:""}</span></button>`}
     <button class="btn" onclick="startAll()"><i class=ic-dice></i> 전체 랜덤 20</button>
     <button class="btn" onclick="startReview()" ${save.wrong.length?"":"disabled"}><i class=ic-book></i> 오답 복습 (${save.wrong.length})</button>
     <button class="btn" onclick="gallery()"><i class=ic-book></i> 그림 도감</button>
@@ -789,10 +791,11 @@ function badges(){
 }
 
 /* ================= 전투 ================= */
-function begin(title,bossKey,bossName,qs,stageId){
+function begin(title,bossKey,bossName,qs,stageId,opt){
   const B=BOSS[bossKey];
   G={title,B,bossName,qs,stageId,i:0,hp:maxHp(),max:maxHp(),mhp:100,correct:0,answered:false,base:100/qs.length,
      combo:0,maxCombo:0,gold:0,xp:0,dmgTaken:0,shield:false,dead:false,t0:0,enraged:false};
+  if(opt&&opt.run){Object.assign(G,opt);G.base=100/opt.kill;G.ward=RUN.relics.includes("ward")}
   render();
 }
 function startStage(id){const s=STAGES.find(x=>x.id===id);begin(s.title,id,s.bossName,shuffle(s.qs),id)}
@@ -820,7 +823,7 @@ function updHud(){
 function render(){
   const q=G.qs[G.i];
   app.innerHTML=`
-  <div class="top"><span>${G.title}</span><span>${G.i+1} / ${G.qs.length} · <i class=ic-coin></i> +${G.gold}</span><a href="#" onclick="home();return false">⟵ 나가기</a></div>
+  <div class="top"><span>${G.title}</span><span>${G.run?`${G.i+1}문항 · 최대 ${G.cap}`:`${G.i+1} / ${G.qs.length}`} · <i class=ic-coin></i> +${G.gold}</span><a href="#" onclick="${G.run?"runFlee()":"home()"};return false">⟵ ${G.run?"도망":"나가기"}</a></div>
   <div class="card ${G.enraged&&G.mhp>0?"enraged":""}" id="card">
     <div class="arena">
       <div class="fighter"><div class="stagebox">${px("knight",88,null,"idle","me")}</div><div class="name">Lv.${level()} 티타늄 기사</div>
@@ -892,17 +895,17 @@ function answer(ok,btn){
   let msg="";
   if(ok){
     G.correct++;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
-    const el=(Date.now()-G.t0)/1000,fast=G.lim?el<=G.lim*.4:el<=((q.type==="calc"||q.type==="sort")?20:8), crit=Math.random()<stat("crit");
-    const dmg=dmgOf(G.base,G.combo,fast,crit);
+    const el=(Date.now()-G.t0)/1000,fast=G.lim?el<=G.lim*(hasRelic("fast")?.6:.4):(hasRelic("fast")?.66:1)*el<=((q.type==="calc"||q.type==="sort")?20:8), crit=Math.random()<stat("crit");
+    let dmg=dmgOf(G.base,G.combo,fast,crit);if(hasRelic("calc")&&(q.type==="calc"||q.type==="sort"))dmg=Math.round(dmg*1.6);if(hasRelic("regen"))G.hp=Math.min(G.max,G.hp+3);
     const bonus=G.mhp<=0?2:1;
     const gold=Math.round((5+Math.min(G.combo,5)+(fast?2:0))*bonus*(1+stat("gold")));G.gold+=gold;G.xp+=gold;
     anim(me,"lunge");
     setTimeout(()=>{
       if(G.mhp>0){G.mhp-=dmg;anim(mon,"hit");fx(crit?"large":"medium",mon);
-        if(!G.enraged&&G.mhp>0&&G.mhp<=50){G.enraged=true;card.classList.add("enraged");setTimeout(()=>{const b=document.getElementById("say");if(b)b.textContent="크으… 분노했다! 이제 피해가 커진다!";toast("<i class=ic-fire></i> <b>보스 분노!</b> 오답 피해 ↑")},300)}
+        if(!G.enraged&&!G.noRage&&G.mhp>0&&G.mhp<=50){G.enraged=true;card.classList.add("enraged");setTimeout(()=>{const b=document.getElementById("say");if(b)b.textContent="크으… 분노했다! 이제 피해가 커진다!";toast("<i class=ic-fire></i> <b>보스 분노!</b> 오답 피해 ↑")},300)}
         const[x,y]=center(mon);floatText((crit?"CRITICAL! ":"")+"-"+dmg,crit?"#ffcd75":"#f4f4f4",x,y-30,crit);
         if(G.mhp<=0){G.mhp=0;card.classList.remove("enraged");setTimeout(()=>{anim(mon,"dead");SFX.die();fx("large",mon,["#ff004d","#ffcd75","#f4f4f4","#a05bd0"]);
-          document.getElementById("say").textContent="크아악…! 격파당했다!";toast("<i class=ic-burst></i> <b>보스 격파!</b> 남은 문제는 골드 ×2 보너스 라운드");},250)}
+          document.getElementById("say").textContent="크아악…! 격파당했다!";if(G.run){toast(`<i class=ic-burst></i> <b>${G.bossName} 처치!</b>`);const nb=document.getElementById("next");if(nb)nb.textContent="전리품 ▶"}else toast("<i class=ic-burst></i> <b>보스 격파!</b> 남은 문제는 골드 ×2 보너스 라운드");},250)}
       }else{const[x,y]=center(mon);floatText("+"+gold+" <i class=ic-coin></i>","#ffcd75",x,y-30);fx("small",mon)}
       crit?SFX.crit():SFX.hit();if(crit)vib(40);
       updHud();
@@ -915,8 +918,8 @@ function answer(ok,btn){
     G.combo=0;
     anim(mon,"atk");
     setTimeout(()=>{
-      if(G.shield){G.shield=false;SFX.block();burst(me,["#94b0c2","#f4f4f4"]);const[x,y]=center(me);floatText("BLOCK!","#94b0c2",x,y-30)}
-      else{const d=bossHit(G.enraged&&G.mhp>0,G.qs.length);G.hp=Math.max(0,G.hp-d);G.dmgTaken+=d;anim(me,"hurt");SFX.wrong();vib(120);fx(G.enraged?"large":"medium",me,["#ff004d","#b13e53","#f4f4f4"]);if(!G.enraged)flash("rgba(255,0,77,.5)");const[x,y]=center(me);floatText("-"+d,"#ff6b6b",x,y-30)}
+      if(G.shield||G.ward){const w=!G.shield;if(G.shield)G.shield=false;else G.ward=false;SFX.block();burst(me,["#94b0c2","#f4f4f4"]);const[x,y]=center(me);floatText(w?"β 막!":"BLOCK!","#94b0c2",x,y-30)}
+      else{const d=G.run?runHit(G.enraged&&G.mhp>0):bossHit(G.enraged&&G.mhp>0,G.qs.length);G.hp=Math.max(0,G.hp-d);G.dmgTaken+=d;anim(me,"hurt");SFX.wrong();vib(120);fx(G.enraged?"large":"medium",me,["#ff004d","#b13e53","#f4f4f4"]);if(!G.enraged)flash("rgba(255,0,77,.5)");const[x,y]=center(me);floatText("-"+d,"#ff6b6b",x,y-30)}
       updHud();
       if(G.hp<=0){G.dead=true;setTimeout(()=>{anim(me,"dead");document.getElementById("next").textContent="결과 보기"},300)}
     },220);
@@ -926,12 +929,13 @@ function answer(ok,btn){
   persist();
   const ans=q.type==="calc"?`정답: ${Number.isInteger(q.a)?q.a:q.a.toFixed(2)} ${q.unit||""}\n`:"";
   document.getElementById("ex").innerHTML=`<div class="explain ${ok?"good":"wrong"}"><b>${msg}</b>\n${ans}${q.e}</div>${figOfQ(q).map(k=>figCard(k,!ok)).join("")}
-   <div style="margin-top:12px;text-align:right"><button class="btn primary" id="next">${G.i+1<G.qs.length?"다음 ▶":"결과 보기"}</button></div>`;
+   <div style="margin-top:12px;text-align:right"><button class="btn primary" id="next">${G.run?(G.i+1>=G.cap?"마무리 ▶":"다음 ▶"):G.i+1<G.qs.length?"다음 ▶":"결과 보기"}</button></div>`;
   document.getElementById("next").onclick=next;
   document.getElementById("next").focus({preventScroll:true});
   document.getElementById("items").innerHTML=itemBar(q);
 }
-function next(){if(!G.dead&&G.i+1<G.qs.length){G.i++;render();window.scrollTo({top:0,behavior:"smooth"})}else result()}
+function next(){if(G.run){if(G.dead||G.mhp<=0||G.i+1>=G.cap)return runBattleEnd();if(G.i+1>=G.qs.length)G.qs.push(...drawQ(1));persistRun();G.i++;render();window.scrollTo({top:0,behavior:"smooth"});return}
+  if(!G.dead&&G.i+1<G.qs.length){G.i++;render();window.scrollTo({top:0,behavior:"smooth"})}else result()}
 function result(){
   const n=G.dead?G.i+1:G.qs.length,pct=Math.round(G.correct/G.qs.length*100);
   const stars=G.dead?0:pct>=90?3:pct>=70?2:pct>=50?1:0;
@@ -1020,6 +1024,210 @@ function gradeEssay(i,manual){
   };
   draw();
 }
+
+/* ================= 로그라이크 런 ================= */
+/* 런 상태(죽으면 삭제) ↔ 프로필 상태(save: 레벨·골드·장비·오답노트, 유지) 분리 */
+const RUN_KEY="ti_run_v1";
+let RUN=null;try{RUN=JSON.parse(localStorage.getItem(RUN_KEY)||"null")}catch(e){RUN=null}
+const persistRun=()=>{try{RUN?localStorage.setItem(RUN_KEY,JSON.stringify(RUN)):localStorage.removeItem(RUN_KEY)}catch(e){}};
+/* 시드: 런 시드 하나에서 막·용도별 하위 시드를 고정 해시로 파생 (전투 결과가 다음 막 지도를 바꾸지 않음) */
+function hash32(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const sub=(seed,tag)=>rng(hash32(seed+":"+tag));
+function sshuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function wpick(w,r){const t=Object.values(w).reduce((a,b)=>a+b,0);let x=r()*t;for(const k in w){x-=w[k];if(x<0)return k}return Object.keys(w)[0]}
+
+const ACTS=[
+ {name:"1막 · 결정구조와 합금원소",stages:["s1","s2"],elite:{spr:"alchemist",name:"안정화 연금술사",key:"s2"},boss:{key:"s1",name:"HCP 골렘"}},
+ {name:"2막 · Al 당량과 합금 계열",stages:["s3","s4"],elite:{spr:"skull",name:"Ti₃Al 취화귀",key:"s3"},boss:{key:"s4",name:"Ti-6Al-4V 수호자"}},
+ {name:"3막 · 산화와 산화막",stages:["s5","s6"],elite:{spr:"flame",name:"ΔG 불꽃정령",key:"s5"},boss:{key:"s6",name:"필링-베드워스"}}
+];
+const MOBS=[{name:"산화 슬라임",swap:null},{name:"부식 슬라임",swap:{c:"#a05bd0",C:"#e0a0ff"}},{name:"녹 슬라임",swap:{c:"#ef7d57",C:"#ffcd75"}}];
+BOSS.rn={spr:"slime",taunt:["산화막을 갉아먹겠다!","찌직… 부식이다!","틀려라… 틀려라…"]};
+const NODE={B:{ico:"sword",n:"전투",c:"#94b0c2"},E:{ico:"burst",n:"엘리트",c:"#ef7d57"},R:{ico:"potion",n:"휴식",c:"#5fd38a"},
+ S:{ico:"shop",n:"상점",c:"#ffcd75"},T:{ico:"gem",n:"보물",c:"#73eff7"},V:{ico:"dice",n:"출제위원의 내기",c:"#a05bd0"},X:{ico:"trophy",n:"보스",c:"#ff5a6e"}};
+const RELICS={
+ regen:{n:"TiO₂ 재생막",d:"정답마다 보호막 +3"},
+ crit:{n:"882℃ 열처리",d:"치명 확률 +10%"},
+ calc:{n:"Al 당량 계산자",d:"계산·분류 문제 피해 ×1.6"},
+ ward:{n:"β 안정화 막",d:"전투마다 첫 오답 피해 무효"},
+ rest:{n:"P-B 1.5 침낭",d:"휴식 회복량 +20%p"},
+ max:{n:"Ti-6Al-4V 표준",d:"최대 보호막 +15 (획득 즉시)"},
+ gold:{n:"마커 표식",d:"전리품 골드 +30%"},
+ def:{n:"Al₂O₃ 치밀막",d:"방어 +6"},
+ fast:{n:"확산 가속",d:"'신속' 판정 시간 +50%"},
+ combo:{n:"콤보 결정립",d:"콤보 피해 상한 증가 (5→8콤보)"}
+};
+const hasRelic=k=>!!(G&&G.run&&RUN&&RUN.relics.includes(k));
+function relicStat(n){if(!(G&&G.run&&RUN))return 0;return (n==="crit"&&RUN.relics.includes("crit")?.10:0)+(n==="def"&&RUN.relics.includes("def")?6:0)}
+
+/* 지도 생성: 행 0~4(일반) + 5(보스), 3개 레인. 생성 뒤 수용 검사(모든 칸 도달 가능·보스까지 이어짐) */
+function genAct(seed,a){
+  const r=sub(seed,"map"+a),rows=[];
+  for(let y=0;y<5;y++){const k=r()<.5?2:3;const lanes=k===3?[0,1,2]:sshuffle([0,1,2],r).slice(0,2).sort();
+    const W=y===1?{B:50,V:20,T:15,S:15}:y===2?{B:40,E:25,V:15,S:10,R:10}:y===3?{B:35,E:25,R:20,S:10,T:10}:null;
+    rows.push(lanes.map(l=>({x:l,t:y===0?"B":y===4?"R":wpick(W,r),to:[]})))}
+  rows.push([{x:1,t:"X",to:[]}]);
+  for(let y=0;y<5;y++){const A=rows[y],Bn=rows[y+1];
+    A.forEach(n=>{const near=Bn.map((m,i)=>[Math.abs(m.x-n.x),i]).sort((p,q)=>p[0]-q[0]);n.to.push(near[0][1]);if(near[1]&&near[1][0]<=1&&r()<.45)n.to.push(near[1][1])});
+    Bn.forEach((m,i)=>{if(!A.some(n=>n.to.includes(i))){const near=A.map((n,j)=>[Math.abs(n.x-m.x),j]).sort((p,q)=>p[0]-q[0])[0][1];A[near].to.push(i)}});
+    A.forEach(n=>n.to=[...new Set(n.to)].sort())}
+  return rows;
+}
+function actOK(rows){ /* 수용 검사 */
+  const seen=rows.map(r=>r.map(()=>false));rows[0].forEach((_,i)=>seen[0][i]=true);
+  for(let y=0;y<rows.length-1;y++)rows[y].forEach((n,i)=>{if(seen[y][i])n.to.forEach(j=>seen[y+1][j]=true)});
+  const allReach=seen.every(r=>r.every(Boolean));
+  const allOut=rows.slice(0,-1).every(r=>r.every(n=>n.to.length>0));
+  return allReach&&allOut&&rows[rows.length-1][0].t==="X"&&rows[4].every(n=>n.t==="R");
+}
+function actMap(seed,a){let rows,tries=0;do{rows=genAct(tries?seed+"#"+tries:seed,a);tries++}while(!actOK(rows)&&tries<20);return rows}
+function actPool(a){return ACTS[a].stages.flatMap(id=>STAGES.find(s=>s.id===id).qs.map(q=>({...q,_s:STAGES.find(s=>s.id===id).title})))}
+function drawQ(n){const a=RUN.act,pool=actPool(a);const out=[];
+  for(let i=0;i<n;i++){if(!RUN.qord||RUN.qord.length===0){RUN.qcycle=(RUN.qcycle||0)+1;RUN.qord=sshuffle(pool.map((_,k)=>k),sub(RUN.seed,"q"+a+"-"+RUN.qcycle))}out.push(pool[RUN.qord.shift()])}
+  return out}
+
+function newRun(start){
+  const seed=(Date.now()%1e9).toString(36).toUpperCase();
+  RUN={seed,act:0,row:-1,col:-1,hp:0,max:maxHp(),gold:0,earned:0,relics:[],correct:0,answered:0,nodes:0,log:[],qord:null,qcycle:0};
+  RUN.map=actMap(seed,0);RUN.hp=RUN.max;
+  if(start&&RELICS[start])gainRelic(start,true);
+  persistRun();runMap();
+}
+function startPick(){
+  const opts=sshuffle(Object.keys(RELICS).filter(k=>k!=="max"),rng(Date.now()>>>0)).slice(0,3);
+  app.innerHTML=`<div class="top"><span><i class=ic-dice></i> 새 런</span><a href="#" onclick="home();return false">⟵ 지도로</a></div>
+  <div class="card"><h1 style="margin-top:0">시작 유물을 고르세요</h1><p class="small">런 동안만 유지되는 효과예요. 런은 3막(시험 범위 전체)이고, 보호막이 0이 되면 끝납니다.</p>
+  <div class="opts">${opts.map(k=>`<button class="btn" onclick="newRun('${k}')"><b><i class=ic-gem></i> ${RELICS[k].n}</b><div class="small">${RELICS[k].d}</div></button>`).join("")}</div></div>`;
+}
+function gainRelic(k,quiet){if(RUN.relics.includes(k))return;RUN.relics.push(k);if(k==="max"){RUN.max+=15;RUN.hp+=15}if(!quiet){toast(`<i class=ic-gem></i> 유물 획득: <b>${RELICS[k].n}</b>`);SFX.lvl()}}
+function relicChoices(n,tag){const left=Object.keys(RELICS).filter(k=>!RUN.relics.includes(k));return sshuffle(left,sub(RUN.seed,tag)).slice(0,n)}
+function runBar(){return `<div class="hud" style="margin-bottom:8px"><div><b>${ACTS[RUN.act].name}</b><div class="small">시드 ${RUN.seed} · ${RUN.nodes}칸 진행 · 정답률 ${RUN.answered?Math.round(RUN.correct/RUN.answered*100):0}%</div>
+  <div class="bar hp" style="margin:6px 0 2px;max-width:220px"><i style="width:${RUN.hp/RUN.max*100}%"></i></div><div class="small">TiO₂ 보호막 ${RUN.hp}/${RUN.max}</div></div>
+  <div style="text-align:right"><span class="gold"><i class=ic-coin></i> ${RUN.gold}</span><div class="small">전리품</div></div>
+  ${RUN.relics.length?`<div class="chips" style="width:100%;margin:4px 0 0">${RUN.relics.map(k=>`<span class="chip" style="cursor:default;font-size:12.5px;padding:4px 8px" title="${RELICS[k].d}"><i class=ic-gem></i> ${RELICS[k].n}</span>`).join("")}</div>`:""}</div>`}
+function canGo(y,i){if(RUN.row===-1)return y===0;return y===RUN.row+1&&RUN.map[RUN.row][RUN.col].to.includes(i)}
+function runMap(){
+  if(!RUN){home();return}
+  if(G){clearTimeout(G.tmo);clearTimeout(G.tw)}G=null;
+  if(RUN.fight){RUN.fight=false;RUN.hp=Math.max(1,RUN.hp-10);persistRun();setTimeout(()=>toast("전투 중 이탈 · 보호막 −10"),50)}
+  const rows=RUN.map,X=l=>50+l*110,Y=y=>36+y*78,H=Y(5)+40;
+  let svg=`<svg id="runmap" viewBox="0 0 320 ${H}" style="width:100%;max-width:420px;display:block;margin:0 auto">`;
+  rows.forEach((row,y)=>row.forEach(n=>n.to.forEach(j=>{const m=rows[y+1][j];const done=(y===RUN.row&&rows[y][RUN.col]===n)||y<RUN.row;
+    svg+=`<line x1="${X(n.x)}" y1="${Y(y)}" x2="${X(m.x)}" y2="${Y(y+1)}" stroke="${done?"#566c86":"#463d66"}" stroke-width="3" stroke-dasharray="${done?"0":"6,5"}"/>`})));
+  rows.forEach((row,y)=>row.forEach((n,i)=>{const N=NODE[n.t],go=canGo(y,i),here=y===RUN.row&&i===RUN.col,past=y<RUN.row||here,R=n.t==="X"?26:20;
+    svg+=`<g ${go?`onclick="enterNode(${y},${i})" style="cursor:pointer"`:""} opacity="${go||here||n.t==="X"||y>RUN.row?1:.35}">
+      ${go?`<circle cx="${X(n.x)}" cy="${Y(y)}" r="${R+7}" fill="none" stroke="${N.c}" stroke-width="2.5"><animate attributeName="r" values="${R+3};${R+9};${R+3}" dur="1.2s" repeatCount="indefinite"/></circle>`:""}
+      <circle cx="${X(n.x)}" cy="${Y(y)}" r="${R}" fill="${here?"#3b5dc9":past?"#2a2440":"#1f1a30"}" stroke="${N.c}" stroke-width="${here?4:2.5}"/>
+      <svg x="${X(n.x)-R*.62}" y="${Y(y)-R*.62}" width="${R*1.24}" height="${R*1.24}" viewBox="0 0 24 24">${VICON[N.ico]}</svg></g>`}));
+  svg+=`</svg>`;
+  app.innerHTML=`<div class="top"><span><i class=ic-dice></i> 로그라이크 런</span><a href="#" onclick="home();return false">⟵ 홈</a></div>${runBar()}
+  <div class="card"><p class="small" style="margin:0 0 6px;text-align:center">반짝이는 칸 중 하나를 고르세요 · 아래로 내려가 보스를 쓰러뜨리면 다음 막</p>${svg}
+  <div class="chips" style="justify-content:center;margin-top:10px">${Object.values(NODE).map(N=>`<span class="small" style="white-space:nowrap"><i class=ic-${N.ico}></i> ${N.n}</span>`).join(" · ")}</div>
+  <div style="text-align:center;margin-top:8px"><button class="btn" onclick="if(confirm('이번 런을 포기할까요? (보상은 지금까지 기준으로 정산)'))runEnd(false,'포기')">런 포기</button></div></div>`;
+}
+function enterNode(y,i){if(!canGo(y,i))return;RUN.row=y;RUN.col=i;RUN.nodes++;persistRun();const n=RUN.map[y][i];SFX.coin();
+  ({B:()=>runBattle("B"),E:()=>runBattle("E"),X:()=>runBattle("X"),R:restNode,S:shopNode,T:treasureNode,V:eventNode})[n.t]()}
+/* 전투 파라미터: 처치 목표 정답 수(피해량 결정) · 적 기본 피해 · 최대 문항(넘기면 적이 도주) */
+const FIGHT={B:{kill:3,hit:8,cap:9},E:{kill:5,hit:11,cap:12},X:{kill:8,hit:13,cap:16}};
+function runBattle(kind){
+  const a=RUN.act,F=FIGHT[kind];let key,name,title;
+  if(kind==="X"){key=ACTS[a].boss.key;name=ACTS[a].boss.name;title=`<i class=ic-trophy></i> ${ACTS[a].name.split(" · ")[0]} 보스`}
+  else if(kind==="E"){key="re"+a;BOSS[key]={spr:ACTS[a].elite.spr,taunt:BOSS[ACTS[a].elite.key].taunt};name=ACTS[a].elite.name;title=`<i class=ic-burst></i> 엘리트`}
+  else{const m=MOBS[(RUN.nodes+a)%MOBS.length];key="rn"+a;BOSS[key]={spr:"slime",swap:m.swap,taunt:BOSS.rn.taunt};name=m.name;title=`<i class=ic-sword></i> 전투`}
+  RUN.fight=true;persistRun();
+  begin(title,key,name,drawQ(Math.ceil(F.kill)+1),null,{run:true,kind,hp:RUN.hp,max:RUN.max,hit:F.hit+a*2,kill:F.kill,cap:F.cap,noRage:kind==="B"});
+}
+/* 런에서는 방어 K=40: 장비가 도움은 되지만 실력을 대신하지 못하게 (시뮬: 맨몸 정답률 70%→정복 40%, 80%→86%) */
+function runHit(enr){return Math.max(1,Math.round(G.hit*(enr?1.35:1)*40/(40+stat("def"))))}
+function runBattleEnd(){
+  document.querySelectorAll(".float,.toast").forEach(e=>e.remove());
+  RUN.fight=false;RUN.hp=G.dead?0:G.hp;RUN.correct+=G.correct;RUN.answered+=G.i+1;save.xp+=G.xp;save.best=Math.max(save.best,G.maxCombo);persist();
+  const kind=G.kind,fled=G.mhp>0&&!G.dead,name=G.bossName;
+  if(G.dead){RUN.cause=name;return runEnd(false,name)}
+  const a=RUN.act,base=kind==="X"?40+a*10:kind==="E"?25+a*6:12+a*4;
+  const gold=G.escaped?0:Math.round((fled?base/2:base)*(RUN.relics.includes("gold")?1.3:1)+G.gold);
+  RUN.gold+=gold;RUN.earned+=gold;persistRun();
+  const relic=!fled&&(kind==="E"||kind==="X");
+  const ch=relic?relicChoices(3,"r"+a+"-"+RUN.row+"-"+RUN.col):[];
+  app.innerHTML=`<div class="card" style="text-align:center">
+   <div class="stagebox" style="height:120px">${px("knight",100,null,"bob")}${px(G.B.spr,90,G.B.swap,fled?"idle2":"dead")}</div>
+   <h1>${fled?`<i class=ic-hourglass></i> ${name}이(가) 도망쳤다`:`<i class=ic-trophy></i> ${name} 처치!`}</h1>
+   <div class="reward"><div><i class=ic-coin></i> 전리품 <b>+${gold}</b></div><div><i class=ic-check></i> ${G.correct}/${G.i+1} 정답 · 최대 콤보 ${G.maxCombo}</div><div><i class=ic-shield></i> 보호막 ${RUN.hp}/${RUN.max}</div></div>
+   ${ch.length?`<h3 style="margin:16px 0 6px">유물 하나를 고르세요</h3><div class="opts" style="text-align:left">${ch.map(k=>`<button class="btn" onclick="gainRelic('${k}');afterReward(${kind==="X"})"><b><i class=ic-gem></i> ${RELICS[k].n}</b><div class="small">${RELICS[k].d}</div></button>`).join("")}</div>
+     <button class="btn" style="margin-top:8px" onclick="afterReward(${kind==="X"})">건너뛰기</button>`
+   :`<div style="margin-top:14px"><button class="btn primary" onclick="afterReward(${kind==="X"})">지도로 ▶</button></div>`}</div>`;
+  if(!fled){SFX.win();if(kind!=="B")confetti()}
+}
+function afterReward(boss){
+  if(boss){if(RUN.act>=ACTS.length-1)return runEnd(true);
+    RUN.act++;RUN.row=-1;RUN.col=-1;RUN.map=actMap(RUN.seed,RUN.act);RUN.qord=null;RUN.qcycle=0;
+    const heal=Math.round(RUN.max*.3);RUN.hp=Math.min(RUN.max,RUN.hp+heal);toast(`<i class=ic-up></i> <b>${ACTS[RUN.act].name}</b> · 보호막 +${heal}`)}
+  persistRun();runMap();
+}
+function restNode(){
+  const pct=.35+(RUN.relics.includes("rest")?.2:0),heal=Math.round(RUN.max*pct);
+  const keys=Object.keys(FIGS),k=keys[hash32(RUN.seed+RUN.nodes)%keys.length];
+  app.innerHTML=`<div class="top"><span><i class=ic-potion></i> 휴식</span><span></span></div>${runBar()}
+  <div class="card"><div class="row" style="gap:12px">${px("knight",64,null,"bob")}<div class="bubble">"모닥불 앞이다. 쉬어 갈까, 그림을 하나 외우고 갈까?"</div></div>
+  <div class="opts" style="margin-top:12px">
+   <button class="btn" onclick="RUN.hp=Math.min(RUN.max,RUN.hp+${heal});persistRun();SFX.heal();runMap()"><b><i class=ic-potion></i> 쉬기</b><div class="small">보호막 +${heal} (${Math.round(pct*100)}%)</div></button>
+   <button class="btn" onclick="studyNode('${k}')"><b><i class=ic-book></i> 그림 공부</b><div class="small">그림 1장 보기 → 최대 보호막 +6, 보호막 +6</div></button></div></div>`;
+}
+function studyNode(k){RUN.max+=6;RUN.hp=Math.min(RUN.max,RUN.hp+6);persistRun();
+  app.innerHTML=`<div class="top"><span><i class=ic-book></i> 그림 공부</span><span></span></div><div class="card">${figCard(k,true)}
+  <p class="small">답안에 그대로 그릴 수 있을 때까지 보고 넘어가세요.</p><div style="text-align:right"><button class="btn primary" onclick="runMap()">다 외웠다 ▶</button></div></div>`}
+function shopNode(){
+  const offers=relicChoices(2,"shop"+RUN.act+"-"+RUN.row);
+  const line=(lab,d,price,js,dis)=>`<div class="shopitem"><div style="flex:1"><b>${lab}</b><div class="small">${d}</div></div><button class="btn primary" ${RUN.gold<price||dis?"disabled":""} onclick="if(RUN.gold>=${price}){RUN.gold-=${price};${js};persistRun();SFX.coin();shopNode()}"><i class=ic-coin></i> ${price}</button></div>`;
+  app.innerHTML=`<div class="top"><span><i class=ic-shop></i> 떠돌이 상인</span><span></span></div>${runBar()}
+  <div class="card"><div class="opts">
+   ${offers.map(k=>line(`<i class=ic-gem></i> ${RELICS[k].n}`,RELICS[k].d,70,`gainRelic('${k}')`,RUN.relics.includes(k))).join("")}
+   ${line("<i class=ic-potion></i> 보호막 수리","보호막 +30%",30,`RUN.hp=Math.min(RUN.max,RUN.hp+Math.round(RUN.max*.3))`,RUN.hp>=RUN.max)}
+   ${Object.entries(ITEMS).map(([k,it])=>line(`${it.ico} ${it.name}`,`${it.desc} (보유 ${save.items[k]||0})`,Math.round(it.price*.8),`save.items['${k}']=(save.items['${k}']||0)+1;persist()`)).join("")}
+  </div><div style="text-align:right;margin-top:10px"><button class="btn primary" onclick="runMap()">떠나기 ▶</button></div></div>`;
+}
+function treasureNode(){
+  const ch=relicChoices(3,"t"+RUN.act+"-"+RUN.row);const g=15+RUN.act*5;RUN.gold+=g;RUN.earned+=g;persistRun();
+  app.innerHTML=`<div class="card" style="text-align:center"><div class="stagebox">${px("chest",96,null,"bob")}</div><h1>보물 상자!</h1><p><i class=ic-coin></i> 전리품 +${g}</p>
+  <div class="opts" style="text-align:left">${ch.map(k=>`<button class="btn" onclick="gainRelic('${k}');persistRun();runMap()"><b><i class=ic-gem></i> ${RELICS[k].n}</b><div class="small">${RELICS[k].d}</div></button>`).join("")}</div></div>`;
+}
+function eventNode(){
+  const q=drawQ(1)[0];RUN.ev=q;persistRun();
+  const opts=q.type==="mc"?q.o.map((t,k)=>[k,t]):q.type==="ox"?[[1,"맞다 (O)"],[0,"틀리다 (X)"]]:null;
+  if(!opts){RUN.gold+=10;RUN.earned+=10;persistRun();toast("출제위원이 자리를 비웠다… 전리품 +10");return runMap()}
+  app.innerHTML=`<div class="top"><span><i class=ic-dice></i> 출제위원의 내기</span><span></span></div>${runBar()}
+  <div class="card"><div class="row" style="gap:12px">${px("slime",64,{c:"#a05bd0",C:"#e0a0ff"},"bob")}<div class="bubble">"한 문제 내기! 맞히면 전리품 +25·보호막 +10, 틀리면 보호막 −10."</div></div>
+  <div class="q">${q.q}</div><div class="opts">${opts.map(([v,t])=>`<button class="btn" onclick="eventAns(${v})">${t}</button>`).join("")}</div></div>`;
+}
+function eventAns(v){const q=RUN.ev,ok=q.type==="mc"?v===q.a:(v===1)===q.a;RUN.answered++;
+  if(ok){RUN.correct++;RUN.gold+=25;RUN.earned+=25;RUN.hp=Math.min(RUN.max,RUN.hp+10);SFX.win()}else{RUN.hp=Math.max(1,RUN.hp-10);SFX.wrong();vib(120);if(!save.wrong.includes(q.q))save.wrong.push(q.q);persist()}
+  persistRun();
+  app.innerHTML=`<div class="card"><div class="explain ${ok?"good":"wrong"}"><b>${ok?"<i class=ic-check></i> 정답! 전리품 +25 · 보호막 +10":"<i class=ic-xmark></i> 오답… 보호막 −10"}</b>\n${q.e}</div>${figOfQ(q).map(k=>figCard(k,!ok)).join("")}
+  <div style="text-align:right;margin-top:10px"><button class="btn primary" onclick="runMap()">지도로 ▶</button></div></div>`}
+function runEnd(win,cause){
+  const meta=Math.round(RUN.earned*.5)+RUN.correct+(win?100:RUN.act*20);
+  save.gold+=meta;save.runs=save.runs||{n:0,win:0,best:0};save.runs.n++;if(win)save.runs.win++;
+  const depth=RUN.act*6+Math.max(0,RUN.row+1);save.runs.best=Math.max(save.runs.best,depth);persist();
+  const R=RUN;RUN=null;persistRun();
+  app.innerHTML=`<div class="card" style="text-align:center">
+   <div class="stagebox" style="height:120px">${win?px("knight",110,null,"bob"):px("knight",96,null,"dead")}</div>
+   <h1>${win?"<i class=ic-trophy></i> 던전 정복! 시험 범위 전체 클리어":`<i class=ic-grave></i> 보호막 박리… 런 종료`}</h1>
+   <div class="reward" style="text-align:left">
+    <div>시드 <b>${R.seed}</b></div>
+    <div>도달: <b>${ACTS[R.act].name}</b> · ${Math.max(0,R.row+1)}/6칸</div>
+    ${win?"":`<div>원인: <b>${cause||"-"}</b></div>`}
+    <div>정답률 <b>${R.answered?Math.round(R.correct/R.answered*100):0}%</b> (${R.correct}/${R.answered})</div>
+    <div>유물 ${R.relics.length}개 · 전리품 ${R.earned}</div>
+    <div><i class=ic-coin></i> 대장간 골드 <b>+${meta}</b> <span class="small">(장비 구매용, 영구)</span></div></div>
+   <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="btn primary" onclick="startPick()"><i class=ic-retry></i> 새 런</button>
+    ${save.wrong.length?'<button class="btn" onclick="startReview()"><i class=ic-book></i> 오답 복습</button>':""}
+    <button class="btn" onclick="shop('gear')"><i class=ic-shop></i> 장비 강화</button>
+    <button class="btn" onclick="home()">홈</button></div></div>`;
+  win?(SFX.win(),confetti()):SFX.lose();
+}
+function runFlee(){if(!confirm("전투에서 도망칠까요? (이번 전투 전리품 없음)"))return;clearTimeout(G.tmo);clearTimeout(G.tw);G.escaped=true;G.mhp=Math.max(1,G.mhp);runBattleEnd()}
 
 document.addEventListener("keydown",e=>{
   if(!G||!document.getElementById("area"))return;
